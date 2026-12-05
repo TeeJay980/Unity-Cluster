@@ -54,12 +54,28 @@ function ensureStorage() {
   }
 }
 
+const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+function prunePasses24h(passes) {
+  if (!Array.isArray(passes)) return [];
+  const cutoff = Date.now() - TWENTY_FOUR_HOURS_MS;
+  return passes.filter((p) => {
+    const t = p && p.createdAt ? new Date(p.createdAt).getTime() : NaN;
+    return !Number.isNaN(t) && t > cutoff;
+  });
+}
+
 function readPasses() {
   ensureStorage();
   try {
     const raw = fs.readFileSync(DATA_FILE, 'utf8');
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const list = Array.isArray(parsed) ? parsed : [];
+    const fresh = prunePasses24h(list);
+    if (fresh.length !== list.length) {
+      fs.writeFileSync(DATA_FILE, JSON.stringify(fresh, null, 2), 'utf8');
+    }
+    return fresh;
   } catch {
     return [];
   }

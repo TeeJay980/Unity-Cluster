@@ -3214,20 +3214,37 @@ body {
     }
   }
 
+  const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+  function pruneOldPasses(passes) {
+    if (!Array.isArray(passes)) return [];
+    const cutoff = Date.now() - TWENTY_FOUR_HOURS_MS;
+    return passes.filter((p) => {
+      const t = p && p.createdAt ? new Date(p.createdAt).getTime() : NaN;
+      return !Number.isNaN(t) && t > cutoff;
+    });
+  }
+
   function loadLocalPasses() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_PASSES);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const list = Array.isArray(parsed) ? parsed : [];
+      const fresh = pruneOldPasses(list);
+      if (fresh.length !== list.length) {
+        saveLocalPasses(fresh, false);
+      }
+      return fresh;
     } catch {
       return [];
     }
   }
 
-  function saveLocalPasses(passes) {
+  function saveLocalPasses(passes, emitBroadcast = true) {
     try {
-      localStorage.setItem(STORAGE_KEY_PASSES, JSON.stringify(passes));
-      if (broadcast) {
+      const fresh = pruneOldPasses(passes);
+      localStorage.setItem(STORAGE_KEY_PASSES, JSON.stringify(fresh));
+      if (emitBroadcast && broadcast) {
         broadcast.postMessage({ type: 'PASSES_UPDATED' });
       }
     } catch {
@@ -3268,6 +3285,7 @@ body {
   Gatehouse.store = {
     DEFAULT_ADMINS,
     DEFAULT_SETTINGS,
+    pruneOldPasses,
     loadSettings,
     saveSettings,
     loadAuthSession,
@@ -3599,12 +3617,13 @@ body {
   let pollTimerId = null;
 
   function applyIncomingPasses(nextPasses, notifyExternalAdmit = false) {
-    const serialized = JSON.stringify(nextPasses);
+    const freshPasses = store.pruneOldPasses(nextPasses);
+    const serialized = JSON.stringify(freshPasses);
     if (serialized === lastPassesSnapshot) return;
 
     if (notifyExternalAdmit && lastPassesSnapshot) {
       const prevById = new Map(state.passes.map((p) => [p.id, p]));
-      nextPasses.forEach((p) => {
+      freshPasses.forEach((p) => {
         const prev = prevById.get(p.id);
         if (
           prev &&
@@ -3618,7 +3637,11 @@ body {
     }
 
     lastPassesSnapshot = serialized;
-    state.passes = nextPasses;
+    state.passes = freshPasses;
+    if (freshPasses.length === 0) {
+      state.activeTicketId = null;
+    }
+    store.saveLocalPasses(freshPasses, false);
     renderAll();
   }
 
@@ -3628,20 +3651,30 @@ body {
     applySettingsToUI();
     renderAdminAuthState();
 
+    const localPasses = store.loadLocalPasses();
     const serverInfo = await store.detectServerMode();
     if (serverInfo && serverInfo.ok) {
       state.mode = 'server';
       await fetchServerSettings();
       await fetchServerPasses();
+
+      if (!serverInfo.persistent && state.passes.length === 0 && localPasses.length > 0) {
+        await replaceAllPasses(localPasses);
+      }
+
       if (serverInfo.sse) {
         connectServerEvents();
       }
       startLivePolling();
-      return;
+    } else {
+      state.mode = 'local';
+      applyIncomingPasses(localPasses, false);
     }
 
-    state.mode = 'local';
-    applyIncomingPasses(store.loadLocalPasses(), false);
+    // Re-check 24-hour retention every 60s so expired entries empty automatically
+    setInterval(() => {
+      applyIncomingPasses(state.passes, false);
+    }, 60000);
   }
 
   function startLivePolling() {

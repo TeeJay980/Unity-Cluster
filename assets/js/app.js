@@ -316,12 +316,13 @@
   let pollTimerId = null;
 
   function applyIncomingPasses(nextPasses, notifyExternalAdmit = false) {
-    const serialized = JSON.stringify(nextPasses);
+    const freshPasses = store.pruneOldPasses(nextPasses);
+    const serialized = JSON.stringify(freshPasses);
     if (serialized === lastPassesSnapshot) return;
 
     if (notifyExternalAdmit && lastPassesSnapshot) {
       const prevById = new Map(state.passes.map((p) => [p.id, p]));
-      nextPasses.forEach((p) => {
+      freshPasses.forEach((p) => {
         const prev = prevById.get(p.id);
         if (
           prev &&
@@ -335,7 +336,11 @@
     }
 
     lastPassesSnapshot = serialized;
-    state.passes = nextPasses;
+    state.passes = freshPasses;
+    if (freshPasses.length === 0) {
+      state.activeTicketId = null;
+    }
+    store.saveLocalPasses(freshPasses, false);
     renderAll();
   }
 
@@ -345,20 +350,30 @@
     applySettingsToUI();
     renderAdminAuthState();
 
+    const localPasses = store.loadLocalPasses();
     const serverInfo = await store.detectServerMode();
     if (serverInfo && serverInfo.ok) {
       state.mode = 'server';
       await fetchServerSettings();
       await fetchServerPasses();
+
+      if (!serverInfo.persistent && state.passes.length === 0 && localPasses.length > 0) {
+        await replaceAllPasses(localPasses);
+      }
+
       if (serverInfo.sse) {
         connectServerEvents();
       }
       startLivePolling();
-      return;
+    } else {
+      state.mode = 'local';
+      applyIncomingPasses(localPasses, false);
     }
 
-    state.mode = 'local';
-    applyIncomingPasses(store.loadLocalPasses(), false);
+    // Re-check 24-hour retention every 60s so expired entries empty automatically
+    setInterval(() => {
+      applyIncomingPasses(state.passes, false);
+    }, 60000);
   }
 
   function startLivePolling() {

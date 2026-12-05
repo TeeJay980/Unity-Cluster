@@ -100,20 +100,37 @@
     }
   }
 
+  const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+
+  function pruneOldPasses(passes) {
+    if (!Array.isArray(passes)) return [];
+    const cutoff = Date.now() - TWENTY_FOUR_HOURS_MS;
+    return passes.filter((p) => {
+      const t = p && p.createdAt ? new Date(p.createdAt).getTime() : NaN;
+      return !Number.isNaN(t) && t > cutoff;
+    });
+  }
+
   function loadLocalPasses() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_PASSES);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
+      const list = Array.isArray(parsed) ? parsed : [];
+      const fresh = pruneOldPasses(list);
+      if (fresh.length !== list.length) {
+        saveLocalPasses(fresh, false);
+      }
+      return fresh;
     } catch {
       return [];
     }
   }
 
-  function saveLocalPasses(passes) {
+  function saveLocalPasses(passes, emitBroadcast = true) {
     try {
-      localStorage.setItem(STORAGE_KEY_PASSES, JSON.stringify(passes));
-      if (broadcast) {
+      const fresh = pruneOldPasses(passes);
+      localStorage.setItem(STORAGE_KEY_PASSES, JSON.stringify(fresh));
+      if (emitBroadcast && broadcast) {
         broadcast.postMessage({ type: 'PASSES_UPDATED' });
       }
     } catch {
@@ -154,6 +171,7 @@
   Gatehouse.store = {
     DEFAULT_ADMINS,
     DEFAULT_SETTINGS,
+    pruneOldPasses,
     loadSettings,
     saveSettings,
     loadAuthSession,
