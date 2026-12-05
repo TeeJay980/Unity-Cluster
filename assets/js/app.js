@@ -330,7 +330,7 @@
           p.status === 'admitted' &&
           p.id !== state.justAdmittedId
         ) {
-          showToast(`Access Granted: ${p.visitorName} (${formatCode(p.code)}) admitted at gate.`);
+          showToast(`Accepted: ${p.visitorName} (${formatCode(p.code)}) was admitted at the gate.`);
         }
       });
     }
@@ -878,7 +878,7 @@
     const status = pass.status || 'pending';
     const labelMap = {
       pending: 'Unused (1x)',
-      admitted: 'Used & Admitted',
+      admitted: 'Accepted',
       revoked: 'Revoked',
     };
     const justStamped =
@@ -909,7 +909,7 @@
     } else if (status === 'pending') {
       actionHtml = `<button type="button" class="btn-green btn-sm" data-action="admit" data-id="${escapeHtml(pass.id)}">Confirm &amp; Admit</button>`;
     } else if (status === 'admitted') {
-      actionHtml = `<span class="consumed-note mono">Used</span>`;
+      actionHtml = `<span class="consumed-note mono">Accepted</span>`;
     } else {
       actionHtml = `<span class="muted-dash">\u2014</span>`;
     }
@@ -930,7 +930,7 @@
         </div>
         <div class="cell-issued" data-label="Issued">
           <span>${escapeHtml(pass.issuedBy || 'Admin')}</span>
-          <span class="cell-sub">${escapeHtml(formatDateTime(pass.createdAt))}${pass.admittedAt ? ` \u2022 Used ${escapeHtml(formatDateTime(pass.admittedAt))}` : ''}</span>
+          <span class="cell-sub">${escapeHtml(formatDateTime(pass.createdAt))}${pass.admittedAt ? ` \u2022 Accepted ${escapeHtml(formatDateTime(pass.admittedAt))}` : ''}</span>
         </div>
         <div class="cell-status" data-label="Status">
           ${renderStatusBadge(pass, mode === 'gatemen')}
@@ -1432,7 +1432,7 @@
     btn.disabled = true;
     const ok = await updatePassStatus(id, 'admitted');
     if (ok) {
-      showToast(`Admitted ${pass.visitorName} \u2014 One-time code ${formatCode(pass.code)} used`);
+      showToast(`Accepted ${pass.visitorName} \u2014 Code ${formatCode(pass.code)} tagged as Accepted`);
     }
   });
 
@@ -1464,7 +1464,7 @@
     btn.disabled = true;
     const ok = await updatePassStatus(id, 'admitted');
     if (ok) {
-      showToast(`Stamped USED & ADMITTED for ${pass.visitorName}`);
+      showToast(`Tagged ACCEPTED for ${pass.visitorName}`);
     }
   });
 
