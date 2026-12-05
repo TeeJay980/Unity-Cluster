@@ -1,0 +1,166 @@
+/* ==========================================================================
+   Unity Cluster — Dual Persistence & Sync Layer
+   Supports standalone static mode (localStorage + BroadcastChannel) and
+   live multi-device LAN mode (server.js REST API + SSE).
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const Gatehouse = (global.Gatehouse = global.Gatehouse || {});
+
+  const STORAGE_KEY_PASSES = 'belgrave_gatehouse_passes_v2';
+  const STORAGE_KEY_SETTINGS = 'unity_cluster_settings_v4';
+  const SESSION_KEY_ADMIN = 'unity_cluster_admin_session_v4';
+  const CHANNEL_NAME = 'unity_cluster_sync_v4';
+
+  const DEFAULT_ADMINS = [
+    { name: 'Mr. Akpama', username: 'akpama', password: 'Akpama@1928' },
+    { name: 'Mr. Jones', username: 'jones', password: 'Jones@1928' },
+  ];
+
+  const DEFAULT_SETTINGS = {
+    communityName: 'Unity Cluster',
+    gateOfficer: 'Main Gatehouse',
+    admins: DEFAULT_ADMINS.map((a) => ({ ...a })),
+  };
+
+  const broadcast =
+    typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          admins:
+            Array.isArray(parsed.admins) && parsed.admins.length > 0
+              ? parsed.admins
+              : DEFAULT_ADMINS.map((a) => ({ ...a })),
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return {
+      ...DEFAULT_SETTINGS,
+      admins: DEFAULT_ADMINS.map((a) => ({ ...a })),
+    };
+  }
+
+  async function saveSettings(mode, settings, passwordUpdate = null) {
+    try {
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+    } catch {
+      // ignore
+    }
+
+    if (mode === 'server') {
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            communityName: settings.communityName,
+            gateOfficer: settings.gateOfficer,
+            passwordUpdate,
+          }),
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function loadAuthSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY_ADMIN);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && parsed.username && parsed.name) {
+        return { name: parsed.name, username: parsed.username };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function saveAuthSession(adminObj) {
+    try {
+      if (adminObj) {
+        sessionStorage.setItem(SESSION_KEY_ADMIN, JSON.stringify(adminObj));
+      } else {
+        sessionStorage.removeItem(SESSION_KEY_ADMIN);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function loadLocalPasses() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_PASSES);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalPasses(passes) {
+    try {
+      localStorage.setItem(STORAGE_KEY_PASSES, JSON.stringify(passes));
+      if (broadcast) {
+        broadcast.postMessage({ type: 'PASSES_UPDATED' });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function detectServerMode() {
+    const isHttp = global.location.protocol === 'http:' || global.location.protocol === 'https:';
+    if (!isHttp) return false;
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (res.ok) {
+        const info = await res.json();
+        return Boolean(info && info.ok);
+      }
+    } catch {
+      // ignore
+    }
+    return false;
+  }
+
+  function subscribeExternalUpdates(onPassesChanged, onSettingsChanged) {
+    if (broadcast) {
+      broadcast.onmessage = (event) => {
+        if (event.data && event.data.type === 'PASSES_UPDATED') {
+          onPassesChanged();
+        }
+      };
+    }
+
+    global.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY_PASSES) onPassesChanged();
+      if (event.key === STORAGE_KEY_SETTINGS) onSettingsChanged();
+    });
+  }
+
+  Gatehouse.store = {
+    DEFAULT_ADMINS,
+    DEFAULT_SETTINGS,
+    loadSettings,
+    saveSettings,
+    loadAuthSession,
+    saveAuthSession,
+    loadLocalPasses,
+    saveLocalPasses,
+    detectServerMode,
+    subscribeExternalUpdates,
+  };
+})(window);
