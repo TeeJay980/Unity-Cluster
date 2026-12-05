@@ -1810,6 +1810,50 @@ body {
   color: var(--ink);
 }
 
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footer-download-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-brass);
+  border-radius: 3px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.footer-download-link:hover {
+  background: #e2d5be;
+  border-color: var(--brass-dark);
+}
+
+.footer-download-link[hidden] {
+  display: none;
+}
+
+.footer-offline-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+  background: var(--green-light);
+  border: 1px solid rgba(29, 61, 44, 0.25);
+  padding: 3px 9px;
+  border-radius: 2px;
+}
+
 .footer-links {
   display: flex;
   align-items: center;

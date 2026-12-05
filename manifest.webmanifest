@@ -1,0 +1,17 @@
+{
+  "name": "Unity Cluster — Gatehouse & Visitor Access",
+  "short_name": "Unity Cluster",
+  "description": "One-time visitor pass dispatch for Admins and verification desk for Gatemen.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3ede1",
+  "theme_color": "#1e1915",
+  "icons": [
+    {
+      "src": "assets/img/crest.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

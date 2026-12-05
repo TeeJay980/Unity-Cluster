@@ -18,9 +18,16 @@ Every generated code is strictly **one-time usage** with no expiration timer—o
 ```text
 Community/
 ├── index.html                 # Main application shell (Gatemen Desk & Admin Portal)
+├── Unity-Cluster-Offline.html # Single-file self-contained downloadable offline edition
+├── manifest.webmanifest       # PWA manifest for installing on mobile & desktop
+├── sw.js                      # Offline Service Worker cache
 ├── server.js                  # Optional zero-dependency Node.js LAN sync server
+├── scripts/
+│   └── build-offline.js       # Rebuilds Unity-Cluster-Offline.html from source
 ├── README.md                  # Documentation & credentials
 └── assets/
+    ├── img/
+    │   └── crest.svg          # Estate crest icon
     ├── css/
     │   └── styles.css         # Vintage parchment theme, animations & responsive layout
     └── js/

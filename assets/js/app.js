@@ -1521,6 +1521,40 @@
   });
 
   // =========================================================================
+  // Offline PWA Registration & Install Prompt
+  // =========================================================================
+
+  let deferredInstallPrompt = null;
+  const installPwaBtn = document.getElementById('installPwaBtn');
+
+  global.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installPwaBtn) installPwaBtn.hidden = false;
+  });
+
+  if (installPwaBtn) {
+    installPwaBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installPwaBtn.hidden = true;
+    });
+  }
+
+  if (
+    'serviceWorker' in navigator &&
+    (global.location.protocol === 'https:' ||
+      global.location.hostname === 'localhost' ||
+      global.location.hostname === '127.0.0.1')
+  ) {
+    global.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // =========================================================================
   // Initialization
   // =========================================================================
 

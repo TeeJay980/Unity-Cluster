@@ -1,0 +1,4812 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e1915" />
+  <title>Unity Cluster — Gatehouse &amp; Visitor Access</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+/* ==========================================================================
+   Belgrave Estates — Vintage Gatehouse & Visitor Ledger
+   Archival Parchment, Burnished Brass, Hunter Green & Wax Crimson
+   ========================================================================== */
+
+:root {
+  --bg-parchment: #f3ede1;
+  --bg-paper: #faf6ee;
+  --bg-paper-deep: #eae0ce;
+  --bg-ticket: #fcf9f2;
+  --ink: #1e1915;
+  --ink-soft: #4e4338;
+  --ink-muted: #7a6d5e;
+  --brass: #b08234;
+  --brass-bright: #cfa04b;
+  --brass-dark: #855e1e;
+  --green: #1d3d2c;
+  --green-light: #e6efe9;
+  --green-border: #2c5b42;
+  --crimson: #8b2b25;
+  --crimson-light: #f8e9e7;
+  --amber: #9b5d16;
+  --amber-light: #fbf1e2;
+  --border-hairline: rgba(116, 92, 58, 0.25);
+  --border-brass: rgba(176, 130, 52, 0.52);
+
+  --shadow-card:
+    0 1px 2px rgba(30, 25, 21, 0.05),
+    0 10px 28px -12px rgba(42, 32, 20, 0.14);
+  --shadow-ticket:
+    0 4px 12px rgba(30, 25, 21, 0.08),
+    0 18px 40px -16px rgba(30, 25, 21, 0.2);
+
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+  --font-editorial: 'Cormorant Garamond', Georgia, serif;
+  --font-mono: 'Courier Prime', 'Courier New', monospace;
+
+  --ease-crisp: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-stamp: cubic-bezier(0.18, 0.89, 0.32, 1.24);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  background-color: var(--bg-parchment);
+  background-image:
+    radial-gradient(ellipse at 18% 0%, rgba(255, 251, 242, 0.85) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(210, 192, 162, 0.45) 0%, transparent 55%),
+    linear-gradient(180deg, #f5efe3 0%, #ede3d1 100%);
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* Subtle archival paper grain via inline SVG data URI */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 20px 44px;
+}
+
+/* ==========================================================================
+   Masthead & Navigation (Clean Horizontal Executive Header)
+   ========================================================================== */
+
+.masthead {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-brass);
+  border-top: 3px solid var(--brass);
+  padding: 18px 24px;
+  box-shadow: var(--shadow-card);
+  border-radius: 4px;
+  margin-bottom: 22px;
+}
+
+.masthead-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.masthead-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.crest-emblem {
+  width: 48px;
+  height: 48px;
+  color: var(--brass-dark);
+  flex-shrink: 0;
+  transition: transform 420ms var(--ease-crisp);
+}
+
+.masthead-brand:hover .crest-emblem {
+  transform: rotate(-4deg) scale(1.03);
+}
+
+.brand-text h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.5vw, 2.05rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.brand-subtitle {
+  margin: 2px 0 0;
+  font-family: var(--font-editorial);
+  font-style: italic;
+  font-size: 0.96rem;
+  color: var(--ink-muted);
+}
+
+/* Portal Tabs with Crisp Sliding Brass Indicator */
+.portal-nav {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.portal-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 440px;
+  padding: 4px;
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-brass);
+  border-radius: 5px;
+  box-shadow: inset 0 1px 3px rgba(30, 25, 21, 0.08);
+}
+
+.tab-slider {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  bottom: 4px;
+  width: calc(50% - 4px);
+  background: linear-gradient(180deg, #fffdf8 0%, #f7f0e2 100%);
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  box-shadow: 0 2px 8px rgba(30, 25, 21, 0.12);
+  transform: translate3d(0, 0, 0);
+  transition: transform 340ms var(--ease-crisp);
+  pointer-events: none;
+}
+
+.portal-tabs[data-active="admin"] .tab-slider {
+  transform: translate3d(100%, 0, 0);
+}
+
+.tab-lock-icon {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.portal-tab {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--ink-muted);
+  transition: color 240ms var(--ease-crisp);
+}
+
+.portal-tab.is-active {
+  color: var(--ink);
+}
+
+.tab-roman {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--brass-dark);
+}
+
+.tab-name {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.tab-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.pending-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--green);
+  color: #f9f6ee;
+  transition: transform 260ms var(--ease-stamp), background-color 200ms ease;
+}
+
+.pending-badge.is-empty {
+  background: rgba(122, 109, 94, 0.3);
+  color: var(--ink-soft);
+}
+
+.pending-badge.is-bumped {
+  transform: scale(1.22);
+}
+
+/* ==========================================================================
+   Panel Switching Animation
+   ========================================================================== */
+
+.portal-panel {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 280ms var(--ease-crisp), transform 320ms var(--ease-crisp);
+}
+
+.portal-panel.is-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.portal-panel[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   Ledger Cards & Decorative Corner Rivets
+   ========================================================================== */
+
+.ledger-card {
+  position: relative;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-brass);
+  border-radius: 4px;
+  padding: 26px 26px 24px;
+  box-shadow: var(--shadow-card);
+}
+
+.card-corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--brass);
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.card-corner.tl {
+  top: 7px;
+  left: 7px;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.card-corner.tr {
+  top: 7px;
+  right: 7px;
+  border-width: 1.5px 1.5px 0 0;
+}
+
+.card-corner.bl {
+  bottom: 7px;
+  left: 7px;
+  border-width: 0 0 1.5px 1.5px;
+}
+
+.card-corner.br {
+  bottom: 7px;
+  right: 7px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.section-folio {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  color: var(--brass-dark);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.card-header h2,
+.card-header-inline h3,
+.ledger-toolbar h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.card-header h2 {
+  font-size: 1.5rem;
+}
+
+.card-desc {
+  margin: 6px 0 0;
+  font-size: 0.93rem;
+  color: var(--ink-soft);
+}
+
+/* ==========================================================================
+   Admin Authentication Gate & Session Bar
+   ========================================================================== */
+
+.admin-auth-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 18px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px 30px 28px;
+}
+
+.auth-card.is-shaking {
+  animation: authShake 360ms var(--ease-crisp);
+}
+
+@keyframes authShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-7px, 0, 0); }
+  45% { transform: translate3d(6px, 0, 0); }
+  70% { transform: translate3d(-4px, 0, 0); }
+}
+
+.auth-crest {
+  width: 50px;
+  height: 50px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-brass);
+  background: var(--bg-paper-deep);
+  color: var(--brass-dark);
+  display: grid;
+  place-items: center;
+}
+
+.auth-crest svg {
+  width: 22px;
+  height: 22px;
+}
+
+.auth-header {
+  text-align: center;
+}
+
+.auth-hint {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.auth-hint code {
+  padding: 1px 6px;
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-hairline);
+  border-radius: 2px;
+  color: var(--ink);
+}
+
+.auth-hint span {
+  display: block;
+  margin-top: 2px;
+  font-style: italic;
+}
+
+.admin-session-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 18px;
+  margin-bottom: 20px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-brass);
+  border-radius: 4px;
+  box-shadow: var(--shadow-card);
+  animation: fadeSlideIn 260ms var(--ease-crisp);
+}
+
+.admin-session-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.session-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 3px 9px;
+  border-radius: 2px;
+  color: var(--green);
+  background: var(--green-light);
+  border: 1px solid rgba(29, 61, 44, 0.35);
+}
+
+.session-user {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.admin-session-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.one-time-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--bg-paper-deep);
+  border: 1px dashed var(--border-brass);
+  border-radius: 3px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.notice-diamond {
+  color: var(--brass-dark);
+  font-size: 0.78rem;
+}
+
+.admin-tools-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+/* ==========================================================================
+   Admin Section Grid & Vintage Form
+   ========================================================================== */
+
+.landlord-grid {
+  display: grid;
+  grid-template-columns: 1.04fr 0.96fr;
+  gap: 22px;
+  align-items: stretch;
+  margin-bottom: 22px;
+}
+
+.ticket-stage {
+  display: flex;
+}
+
+.ticket-stage .pass-ticket {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.vintage-form {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-group label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  letter-spacing: 0.02em;
+}
+
+.req {
+  color: var(--crimson);
+}
+
+.optional-tag {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+}
+
+.field-group input,
+.field-group select {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  color: var(--ink);
+  background: #fffdf9;
+  border: 1px solid rgba(116, 92, 58, 0.34);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px rgba(30, 25, 21, 0.05);
+  transition: border-color 180ms var(--ease-crisp), box-shadow 180ms var(--ease-crisp), background-color 180ms ease;
+}
+
+.field-group input::placeholder {
+  color: rgba(122, 109, 94, 0.65);
+  font-style: italic;
+}
+
+.field-group input:focus,
+.field-group select:focus {
+  outline: none;
+  border-color: var(--brass-dark);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(176, 130, 52, 0.16);
+}
+
+.field-group input.is-invalid {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 3px rgba(139, 43, 37, 0.12);
+}
+
+.field-hint {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.field-error {
+  font-size: 0.78rem;
+  color: var(--crimson);
+  min-height: 1.1em;
+}
+
+/* ==========================================================================
+   Vintage Country Flag & Telephone Selector
+   ========================================================================== */
+
+.phone-input-group {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: #fffdf9;
+  border: 1px solid rgba(116, 92, 58, 0.34);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 2px rgba(30, 25, 21, 0.05);
+  transition: border-color 180ms var(--ease-crisp), box-shadow 180ms var(--ease-crisp), background-color 180ms ease;
+}
+
+.phone-input-group:focus-within {
+  border-color: var(--brass-dark);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(176, 130, 52, 0.16);
+}
+
+.phone-input-group.is-invalid {
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 3px rgba(139, 43, 37, 0.12);
+}
+
+.phone-input-group input[type='tel'] {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.phone-input-group.is-compact input[type='tel'] {
+  padding: 7px 10px;
+  font-size: 0.88rem;
+}
+
+.country-picker {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.country-picker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  background: var(--bg-paper-deep);
+  border: none;
+  border-right: 1px solid rgba(116, 92, 58, 0.25);
+  border-radius: 2px 0 0 2px;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.country-picker-btn:hover {
+  background: #e2d5be;
+}
+
+.phone-input-group.is-compact .country-picker-btn {
+  padding: 0 8px;
+  gap: 5px;
+}
+
+.flag-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 15px;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(30, 25, 21, 0.18);
+  flex-shrink: 0;
+}
+
+.flag-slot svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.flag-slot.flag-sm {
+  width: 18px;
+  height: 12px;
+}
+
+.dial-code {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chevron-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--ink-muted);
+  transition: transform 200ms var(--ease-crisp);
+}
+
+.country-picker-btn[aria-expanded='true'] .chevron-icon {
+  transform: rotate(180deg);
+}
+
+.country-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 278px;
+  background: var(--bg-paper);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: 0 14px 32px rgba(25, 20, 14, 0.24);
+  animation: fadeSlideIn 180ms var(--ease-crisp);
+}
+
+.country-dropdown[hidden] {
+  display: none;
+}
+
+.country-search-wrap {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-paper-deep);
+}
+
+.country-search-wrap input {
+  width: 100%;
+  padding: 6px 9px !important;
+  font-family: var(--font-serif) !important;
+  font-size: 0.84rem !important;
+  border: 1px solid var(--border-hairline) !important;
+  background: #fffdf9 !important;
+}
+
+.country-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.country-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.country-option:hover,
+.country-option.is-selected {
+  background: var(--bg-paper-deep);
+}
+
+.country-option-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.country-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.country-dial {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.phone-dd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ticket-phone-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-edit-btn {
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brass-dark);
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-brass);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.inline-edit-btn:hover {
+  background: var(--brass);
+  color: #fffdf7;
+}
+
+.ticket-phone-editor {
+  padding: 10px 11px;
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-brass);
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: fadeSlideIn 200ms var(--ease-crisp);
+}
+
+.ticket-phone-editor[hidden] {
+  display: none;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.row-phone-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-actions {
+  margin-top: 4px;
+}
+
+/* Tactile Vintage Buttons */
+.btn-brass,
+.btn-ink,
+.btn-green,
+.btn-outline,
+.btn-crimson {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  border-radius: 3px;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    transform 150ms var(--ease-crisp),
+    box-shadow 200ms var(--ease-crisp),
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.btn-brass {
+  background: linear-gradient(180deg, #c69742 0%, #9f7327 100%);
+  color: #fffdf7;
+  border-color: #7d5717;
+  box-shadow: 0 2px 6px rgba(95, 65, 16, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.btn-brass:hover {
+  background: linear-gradient(180deg, #cfa04b 0%, #a97b2c 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px rgba(95, 65, 16, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-brass:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 3px rgba(95, 65, 16, 0.25);
+}
+
+.btn-large {
+  width: 100%;
+  padding: 12px 20px;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--bg-paper);
+  border-color: var(--ink);
+}
+
+.btn-ink:hover {
+  background: #332b24;
+  transform: translateY(-1px);
+}
+
+.btn-green {
+  background: var(--green);
+  color: #f6f4ec;
+  border-color: #142c1f;
+}
+
+.btn-green:hover {
+  background: #254e38;
+  transform: translateY(-1px);
+}
+
+.btn-crimson {
+  background: var(--crimson);
+  color: #fff8f6;
+  border-color: #6b1d18;
+}
+
+.btn-crimson:hover {
+  background: #a2342d;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--ink-soft);
+  border-color: var(--border-brass);
+}
+
+.btn-outline:hover {
+  background: var(--bg-paper-deep);
+  color: var(--ink);
+  border-color: var(--brass-dark);
+}
+
+.btn-sm {
+  padding: 7px 12px;
+  font-size: 0.82rem;
+}
+
+.btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Perforated Vintage Gate Pass Ticket
+   ========================================================================== */
+
+.ticket-stage {
+  position: relative;
+}
+
+.pass-ticket {
+  position: relative;
+  background: var(--bg-ticket);
+  border: 1px solid var(--border-brass);
+  border-radius: 4px;
+  box-shadow: var(--shadow-ticket);
+  overflow: visible;
+  transition: transform 320ms var(--ease-crisp), box-shadow 320ms var(--ease-crisp);
+}
+
+.pass-ticket.is-minting {
+  animation: ticketMint 460ms var(--ease-crisp);
+}
+
+@keyframes ticketMint {
+  0% {
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  55% {
+    transform: translate3d(0, -2px, 0) scale(1.008);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ticket-perforation-top,
+.ticket-perforation-bottom {
+  height: 10px;
+  background-image: radial-gradient(circle at 8px 5px, var(--bg-parchment) 4px, transparent 4.5px);
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
+}
+
+.ticket-perforation-top {
+  border-bottom: 1px dashed var(--border-hairline);
+}
+
+.ticket-perforation-bottom {
+  border-top: 1px dashed var(--border-hairline);
+}
+
+.ticket-inner {
+  padding: 20px 24px 22px;
+}
+
+.ticket-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.ticket-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--brass-dark);
+  text-transform: uppercase;
+}
+
+.ticket-serial {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.ticket-empty-state {
+  text-align: center;
+  padding: 44px 14px;
+}
+
+.ticket-wax-outline {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  border: 2px dashed var(--border-brass);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.15em;
+  color: var(--brass-dark);
+  background: rgba(176, 130, 52, 0.06);
+}
+
+.ticket-empty-state h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.ticket-empty-state p {
+  margin: 0 auto;
+  max-width: 290px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.ticket-populated {
+  animation: fadeSlideIn 320ms var(--ease-crisp);
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.ticket-code-box {
+  margin: 18px 0 16px;
+  padding: 16px 14px;
+  text-align: center;
+  background: linear-gradient(180deg, #f6efe0 0%, #efe4cf 100%);
+  border: 1px solid var(--border-brass);
+  outline: 1px solid rgba(176, 130, 52, 0.25);
+  outline-offset: -5px;
+  border-radius: 3px;
+}
+
+.code-box-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  color: var(--brass-dark);
+  margin-bottom: 6px;
+}
+
+.code-digits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: clamp(1.75rem, 3.5vw, 2.35rem);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+
+.digit-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45ch;
+  height: 1.55em;
+  background: #fffdf9;
+  border: 1px solid rgba(116, 92, 58, 0.35);
+  border-radius: 3px;
+  box-shadow: inset 0 -2px 0 rgba(176, 130, 52, 0.2);
+  transition: transform 180ms var(--ease-crisp);
+}
+
+.digit-slot.is-rolling {
+  animation: digitTick 160ms var(--ease-crisp);
+}
+
+@keyframes digitTick {
+  0% {
+    transform: translate3d(0, -4px, 0);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+.digit-sep {
+  color: var(--brass-dark);
+  padding: 0 2px;
+}
+
+.code-instruction {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.ticket-meta {
+  margin: 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px dotted var(--border-hairline);
+  font-size: 0.9rem;
+}
+
+.meta-row dt {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+}
+
+.meta-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+}
+
+.ticket-send-section {
+  padding-top: 4px;
+}
+
+.send-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 9px;
+}
+
+.send-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Landlord Dispatch Archive
+   ========================================================================== */
+
+.card-header-inline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.log-summary-pills {
+  display: flex;
+  gap: 10px;
+}
+
+.mini-stat {
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.mini-stat strong {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.dispatch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dispatch-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 16px;
+  background: #fffdf8;
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  transition: border-color 180ms ease, transform 220ms var(--ease-crisp), box-shadow 220ms ease;
+  animation: rowReveal 280ms var(--ease-crisp) backwards;
+}
+
+.dispatch-row:hover {
+  border-color: var(--brass);
+  box-shadow: 0 3px 10px rgba(30, 25, 21, 0.06);
+}
+
+@keyframes rowReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.code-chip {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 6px 11px;
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-brass);
+  border-radius: 3px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.row-main {
+  min-width: 0;
+}
+
+.row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.visitor-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink);
+}
+
+.row-subline {
+  margin-top: 3px;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+/* Status Stamps */
+.status-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1.5px solid currentColor;
+}
+
+.status-stamp.is-pending {
+  color: var(--amber);
+  background: var(--amber-light);
+}
+
+.status-stamp.is-admitted {
+  color: var(--green);
+  background: var(--green-light);
+  transform: rotate(-2deg);
+}
+
+.status-stamp.is-admitted.just-stamped {
+  animation: inkStampSlam 420ms var(--ease-stamp);
+}
+
+.status-stamp.is-departed {
+  color: var(--ink-soft);
+  background: var(--bg-paper-deep);
+}
+
+.status-stamp.is-revoked,
+.status-stamp.is-expired {
+  color: var(--crimson);
+  background: var(--crimson-light);
+}
+
+@keyframes inkStampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+}
+
+/* ==========================================================================
+   Security Gatehouse Section
+   ========================================================================== */
+
+.gate-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stat-plaque {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-brass);
+  border-radius: 4px;
+  padding: 15px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: var(--shadow-card);
+}
+
+.stat-plaque.is-green {
+  border-color: rgba(29, 61, 44, 0.42);
+  background: linear-gradient(180deg, #f8fbf8 0%, #edf4ef 100%);
+}
+
+.stat-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.stat-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.verifier-clear-btn {
+  height: 41px;
+  padding: 0 18px;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1;
+}
+
+.verifier-card {
+  margin-bottom: 22px;
+}
+
+.verifier-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr auto;
+  gap: 14px;
+  align-items: end;
+}
+
+.code-entry-input {
+  font-family: var(--font-mono) !important;
+  font-size: 1.15rem !important;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.verifier-clear-wrap {
+  padding-bottom: 2px;
+}
+
+.verify-result {
+  margin-top: 16px;
+  border-radius: 4px;
+  transition: all 240ms var(--ease-crisp);
+}
+
+.verify-idle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  background: var(--bg-paper-deep);
+  border: 1px dashed var(--border-hairline);
+  border-radius: 3px;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.verify-icon {
+  color: var(--brass-dark);
+}
+
+.verify-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: 4px;
+  border: 1.5px solid;
+  animation: fadeSlideIn 240ms var(--ease-crisp);
+}
+
+.verify-banner.is-match {
+  background: var(--green-light);
+  border-color: var(--green-border);
+  color: var(--green);
+}
+
+.verify-banner.is-partial {
+  background: var(--amber-light);
+  border-color: var(--amber);
+  color: #6b3f0d;
+}
+
+.verify-banner.is-invalid {
+  background: var(--crimson-light);
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+.verify-banner-title {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 700;
+  margin: 0 0 3px;
+}
+
+.verify-banner-detail {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+/* Security Master Ledger */
+.ledger-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.ledger-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search-box input {
+  padding: 7px 11px 7px 32px;
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: #fffdf9;
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  min-width: 220px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: var(--brass-dark);
+  box-shadow: 0 0 0 3px rgba(176, 130, 52, 0.14);
+}
+
+.filter-pills {
+  display: inline-flex;
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.filter-pill {
+  padding: 5px 10px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.filter-pill.is-active {
+  background: #fffdf8;
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(30, 25, 21, 0.1);
+}
+
+.sort-select {
+  padding: 6px 10px;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  color: var(--ink);
+  background: #fffdf9;
+  border: 1px solid var(--border-hairline);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.sort-select:focus {
+  outline: none;
+  border-color: var(--brass-dark);
+  box-shadow: 0 0 0 3px rgba(176, 130, 52, 0.14);
+}
+
+.consumed-note {
+  font-size: 0.76rem;
+  color: var(--green);
+  padding: 4px 8px;
+  background: var(--green-light);
+  border: 1px solid rgba(29, 61, 44, 0.22);
+  border-radius: 2px;
+}
+
+.admin-archive-controls {
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Structured Columnar Ledger Table */
+.ledger-table-wrap {
+  border: 1px solid var(--border-hairline);
+  border-radius: 4px;
+  background: #fffdf9;
+  overflow: hidden;
+}
+
+.ledger-table-head {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  background: var(--bg-paper-deep);
+  border-bottom: 1px solid var(--border-brass);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.gatemen-cols {
+  grid-template-columns: 108px minmax(150px, 1.3fr) minmax(155px, 1.15fr) minmax(145px, 1.1fr) 142px 144px;
+}
+
+.admin-cols {
+  grid-template-columns: 108px minmax(140px, 1.25fr) minmax(150px, 1.1fr) minmax(135px, 1fr) 138px 188px;
+}
+
+.col-right {
+  text-align: right;
+}
+
+.ledger-table-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.ledger-row {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--brass);
+  background: #fffdf9;
+  animation: rowReveal 240ms var(--ease-crisp) backwards;
+  transition: background-color 160ms ease;
+}
+
+.ledger-row:last-child {
+  border-bottom: none;
+}
+
+.ledger-row:hover {
+  background: #faf5ea;
+}
+
+.ledger-row.state-admitted {
+  border-left-color: var(--green);
+  background: #f9fcf9;
+}
+
+.ledger-row.state-revoked {
+  border-left-color: var(--crimson);
+  opacity: 0.85;
+}
+
+.cell-visitor,
+.cell-issued {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cell-visitor .visitor-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-issued {
+  font-size: 0.83rem;
+  color: var(--ink-soft);
+}
+
+.cell-sub {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-phone {
+  font-size: 0.84rem;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.cell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.muted-dash {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+}
+
+.empty-ledger {
+  text-align: center;
+  padding: 36px 16px;
+  border: 1px dashed var(--border-hairline);
+  border-radius: 3px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+/* ==========================================================================
+   Footer, Modal & Toast
+   ========================================================================== */
+
+.site-footer {
+  margin-top: 34px;
+}
+
+.footer-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-brass), transparent);
+  margin-bottom: 14px;
+}
+
+.footer-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.footer-note {
+  margin: 0;
+}
+
+.footer-credit-link {
+  font-weight: 700;
+  color: var(--brass-dark);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color 160ms ease;
+}
+
+.footer-credit-link:hover {
+  color: var(--ink);
+}
+
+.footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footer-download-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: var(--bg-paper-deep);
+  border: 1px solid var(--border-brass);
+  border-radius: 3px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+}
+
+.footer-download-link:hover {
+  background: #e2d5be;
+  border-color: var(--brass-dark);
+}
+
+.footer-download-link[hidden] {
+  display: none;
+}
+
+.footer-offline-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--green);
+  background: var(--green-light);
+  border: 1px solid rgba(29, 61, 44, 0.25);
+  padding: 3px 9px;
+  border-radius: 2px;
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.text-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  color: var(--brass-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.text-link:hover {
+  color: var(--ink);
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(24, 19, 15, 0.56);
+  backdrop-filter: blur(2px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  animation: fadeIn 180ms ease;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--bg-paper);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(20, 15, 10, 0.35);
+  animation: fadeSlideIn 240ms var(--ease-crisp);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  color: var(--ink);
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--border-hairline);
+  margin: 4px 0;
+}
+
+.danger-zone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--crimson-light);
+  border: 1px solid rgba(139, 43, 37, 0.25);
+  border-radius: 3px;
+}
+
+.danger-zone strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--crimson);
+}
+
+.danger-zone p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* Toast Region */
+.toast-region {
+  position: fixed;
+  bottom: 22px;
+  right: 22px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 11px 16px;
+  background: var(--ink);
+  color: #faf6ee;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  font-size: 0.88rem;
+  box-shadow: 0 10px 24px rgba(20, 15, 10, 0.26);
+  animation: toastIn 260ms var(--ease-crisp);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 960px) {
+  .masthead-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .masthead-brand {
+    justify-content: center;
+  }
+
+  .portal-nav {
+    justify-content: center;
+  }
+
+  .portal-tabs {
+    max-width: 520px;
+  }
+
+  .ledger-table-head {
+    display: none;
+  }
+
+  .ledger-row.gatemen-cols,
+  .ledger-row.admin-cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+    padding: 14px 16px;
+  }
+
+  .ledger-row .cell-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-top: 6px;
+    border-top: 1px dotted var(--border-hairline);
+  }
+}
+
+@media (max-width: 880px) {
+  .landlord-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .verifier-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gate-stats-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 12px 12px 36px;
+  }
+
+  .masthead {
+    padding: 14px 16px 16px;
+  }
+
+  .masthead-brand {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .ledger-row.gatemen-cols,
+  .ledger-row.admin-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .code-chip {
+    justify-self: start;
+  }
+
+  .send-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .search-box input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .ledger-controls {
+    width: 100%;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+  </style>
+</head>
+
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Clean Horizontal Masthead -->
+    <header class="masthead">
+      <div class="masthead-bar">
+        <div class="masthead-brand">
+          <div class="crest-emblem" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="32" r="28" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2" />
+              <circle cx="32" cy="32" r="23" stroke="currentColor" stroke-width="1.5" />
+              <path d="M22 42V28C22 21.5 26.5 17 32 17C37.5 17 42 21.5 42 28V42" stroke="currentColor" stroke-width="1.8" />
+              <path d="M18 42H46" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M32 17V42" stroke="currentColor" stroke-width="1.2" />
+              <path d="M22 30H42" stroke="currentColor" stroke-width="1.2" />
+              <circle cx="32" cy="24" r="2.2" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 id="communityTitle">Unity Cluster</h1>
+            <p class="brand-subtitle">Visitor Access &amp; Gatehouse Registry</p>
+          </div>
+        </div>
+
+        <nav class="portal-nav" aria-label="Portal sections">
+          <div class="portal-tabs" data-active="gatemen" role="tablist">
+            <div class="tab-slider" id="tabSlider" aria-hidden="true"></div>
+            <button
+              type="button"
+              class="portal-tab is-active"
+              role="tab"
+              id="tabGatemen"
+              aria-selected="true"
+              aria-controls="panelGatemen"
+              data-target="gatemen"
+            >
+              <span class="tab-name">Gatemen Desk</span>
+              <span class="tab-caption">
+                Verify &amp; Admit
+                <span class="pending-badge" id="gatemenPendingBadge" aria-label="Unused one-time codes count">0</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="portal-tab"
+              role="tab"
+              id="tabAdmin"
+              aria-selected="false"
+              aria-controls="panelAdmin"
+              data-target="admin"
+            >
+              <span class="tab-name">Admin Portal</span>
+              <span class="tab-caption" id="adminTabCaption">
+                <svg class="tab-lock-icon" id="adminLockIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>Sign In Required</span>
+              </span>
+            </button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="portal-main">
+      <!-- ==================== SECTION I: GATEMEN DESK (OPEN ACCESS) ==================== -->
+      <section id="panelGatemen" class="portal-panel is-active" role="tabpanel" aria-labelledby="tabGatemen">
+        <!-- Summary Metrics -->
+        <div class="gate-stats-bar">
+          <div class="stat-plaque">
+            <div>
+              <span class="stat-label">Active One-Time Codes</span>
+              <span class="stat-sub">Awaiting arrival at gate</span>
+            </div>
+            <strong class="stat-value" id="statPending">0</strong>
+          </div>
+          <div class="stat-plaque is-green">
+            <div>
+              <span class="stat-label">Used &amp; Admitted</span>
+              <span class="stat-sub">Confirmed single-entry passes</span>
+            </div>
+            <strong class="stat-value" id="statAdmitted">0</strong>
+          </div>
+          <div class="stat-plaque">
+            <div>
+              <span class="stat-label">Total Codes Logged</span>
+              <span class="stat-sub">Complete gatehouse archive</span>
+            </div>
+            <strong class="stat-value" id="statTotal">0</strong>
+          </div>
+        </div>
+
+        <!-- Gatehouse Checkpoint Verifier -->
+        <article class="ledger-card verifier-card">
+          <header class="card-header">
+            <span class="section-folio">Gatehouse Checkpoint</span>
+            <h2>Confirm Visitor Name &amp; One-Time Code</h2>
+            <p class="card-desc">
+              Enter the visitor's stated <strong>name</strong> and <strong>6-digit code</strong> to verify entry against the active registry.
+            </p>
+          </header>
+
+          <div class="verifier-grid">
+            <div class="field-group">
+              <label for="verifyNameInput">Visitor's Stated Name</label>
+              <input type="text" id="verifyNameInput" placeholder="e.g. Arthur Pendelton" autocomplete="off" />
+            </div>
+
+            <div class="field-group">
+              <label for="verifyCodeInput">6-Digit Gate Code</label>
+              <input
+                type="text"
+                id="verifyCodeInput"
+                class="code-entry-input"
+                placeholder="000-000"
+                inputmode="numeric"
+                maxlength="7"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="verifier-clear-wrap">
+              <button type="button" class="btn-outline verifier-clear-btn" id="clearVerifyBtn">Clear</button>
+            </div>
+          </div>
+
+          <div class="verify-result" id="verifyResultBox" aria-live="polite">
+            <div class="verify-idle">
+              <span class="verify-icon" aria-hidden="true">&#9670;</span>
+              <span>Enter a visitor name or 6-digit code above to verify against all Admin-issued one-time passes.</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Master Gate Register -->
+        <article class="ledger-card security-ledger-card">
+          <div class="ledger-toolbar">
+            <div>
+              <span class="section-folio">Master Gate Register</span>
+              <h3>All Admin-Generated Codes</h3>
+            </div>
+
+            <div class="ledger-controls">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="search"
+                  id="gatemenSearchInput"
+                  placeholder="Search name, code, or phone..."
+                  aria-label="Search gatehouse ledger"
+                />
+              </div>
+
+              <div class="filter-pills" id="gatemenFilterPills" role="group" aria-label="Filter passes by status">
+                <button type="button" class="filter-pill is-active" data-filter="all">All</button>
+                <button type="button" class="filter-pill" data-filter="pending">Unused</button>
+                <button type="button" class="filter-pill" data-filter="admitted">Used</button>
+                <button type="button" class="filter-pill" data-filter="revoked">Revoked</button>
+              </div>
+
+              <select id="gatemenSortSelect" class="sort-select" aria-label="Sort gatehouse entries">
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="name">Visitor Name (A–Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="ledger-table-wrap">
+            <div class="ledger-table-head gatemen-cols" aria-hidden="true">
+              <span>Code</span>
+              <span>Visitor</span>
+              <span>Telephone</span>
+              <span>Issued</span>
+              <span>Status</span>
+              <span class="col-right">Action</span>
+            </div>
+            <div class="ledger-table-body" id="gatemenLedgerList">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- ==================== SECTION II: ADMIN PORTAL (AUTHENTICATED) ==================== -->
+      <section id="panelAdmin" class="portal-panel" role="tabpanel" aria-labelledby="tabAdmin" hidden>
+        <!-- Admin Login Gate -->
+        <div id="adminLoginView" class="admin-auth-wrap">
+          <article class="ledger-card auth-card">
+            <div class="auth-crest" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+
+            <header class="card-header auth-header">
+              <span class="section-folio">Restricted Access</span>
+              <h2>Admin Sign-In</h2>
+              <p class="card-desc">
+                Sign in with your Admin credentials to issue one-time visitor gate codes.
+              </p>
+            </header>
+
+            <form id="adminLoginForm" class="vintage-form" novalidate>
+              <div class="field-group">
+                <label for="adminUsernameInput">Username</label>
+                <input
+                  type="text"
+                  id="adminUsernameInput"
+                  placeholder="Enter admin username"
+                  autocomplete="username"
+                  required
+                />
+              </div>
+
+              <div class="field-group">
+                <label for="adminPasswordInput">Password</label>
+                <input
+                  type="password"
+                  id="adminPasswordInput"
+                  placeholder="Enter admin password"
+                  autocomplete="current-password"
+                  required
+                />
+                <span class="field-error" id="adminLoginError"></span>
+              </div>
+
+              <button type="submit" class="btn-brass btn-large" id="adminLoginBtn">
+                Unlock Admin Portal
+              </button>
+
+              <p class="auth-hint">
+                Authorized Admins: <strong>Mr. Akpama</strong> &amp; <strong>Mr. Jones</strong>
+              </p>
+            </form>
+          </article>
+        </div>
+
+        <!-- Authenticated Admin Workspace -->
+        <div id="adminWorkspaceView" hidden>
+          <div class="admin-session-bar">
+            <div class="admin-session-info">
+              <span class="session-badge">ADMIN SESSION</span>
+              <span class="session-user">Signed in as <strong id="signedInUsernameLabel">admin</strong></span>
+            </div>
+            <div class="admin-session-actions">
+              <button type="button" class="btn-outline btn-sm" id="settingsOpenBtn">Admin Settings</button>
+              <button type="button" class="btn-ink btn-sm" id="adminLogoutBtn">Lock &amp; Sign Out</button>
+            </div>
+          </div>
+
+          <div class="landlord-grid">
+            <!-- Issue Pass Form -->
+            <article class="ledger-card form-card">
+              <header class="card-header">
+                <span class="section-folio">New Dispatch</span>
+                <h2>Mint One-Time Gate Code</h2>
+                <p class="card-desc">
+                  Enter the visitor's name and telephone number to generate a single-use entry code.
+                </p>
+              </header>
+
+              <form id="issuePassForm" class="vintage-form" novalidate>
+                <div class="field-group">
+                  <label for="visitorName">
+                    Visitor Full Name <span class="req" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="visitorName"
+                    name="visitorName"
+                    placeholder="e.g. Arthur Pendelton"
+                    autocomplete="off"
+                    required
+                    maxlength="80"
+                  />
+                  <span class="field-error" id="visitorNameError"></span>
+                </div>
+
+                <div class="field-group">
+                  <label for="visitorPhone">
+                    Visitor Telephone Number <span class="req" aria-hidden="true">*</span>
+                  </label>
+                  <div class="phone-input-group" id="phoneInputGroup">
+                    <div class="country-picker" id="countryPicker">
+                      <button
+                        type="button"
+                        class="country-picker-btn"
+                        id="countryPickerBtn"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Select country dialing code"
+                      >
+                        <span class="flag-slot" id="selectedCountryFlag"></span>
+                        <span class="dial-code mono" id="selectedDialCode">+234</span>
+                        <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                      </button>
+
+                      <div class="country-dropdown" id="countryDropdown" hidden>
+                        <div class="country-search-wrap">
+                          <input
+                            type="search"
+                            id="countrySearchInput"
+                            placeholder="Search country or +code..."
+                            aria-label="Search country"
+                            autocomplete="off"
+                          />
+                        </div>
+                        <ul class="country-list" id="countryList" role="listbox" aria-label="Countries"></ul>
+                      </div>
+                    </div>
+
+                    <input
+                      type="tel"
+                      id="visitorPhone"
+                      name="visitorPhone"
+                      placeholder="803 123 4567"
+                      autocomplete="off"
+                      required
+                      maxlength="24"
+                    />
+                  </div>
+                  <span class="field-error" id="visitorPhoneError"></span>
+                </div>
+
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="hostUnit">Residence / Unit <span class="optional-tag">(Optional)</span></label>
+                    <input
+                      type="text"
+                      id="hostUnit"
+                      name="hostUnit"
+                      placeholder="e.g. Block B, Unit 4"
+                      autocomplete="off"
+                      maxlength="60"
+                    />
+                  </div>
+
+                  <div class="field-group">
+                    <label for="visitNote">Gatehouse Note <span class="optional-tag">(Optional)</span></label>
+                    <input
+                      type="text"
+                      id="visitNote"
+                      name="visitNote"
+                      placeholder="e.g. Guest, delivery"
+                      autocomplete="off"
+                      maxlength="100"
+                    />
+                  </div>
+                </div>
+
+                <div class="one-time-notice">
+                  <span class="notice-diamond" aria-hidden="true">&#9670;</span>
+                  <span>One-time use only — automatically marked <strong>Used</strong> once admitted by Gatemen.</span>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn-brass btn-large" id="generateCodeBtn">
+                    Generate One-Time Gate Code
+                  </button>
+                </div>
+              </form>
+            </article>
+
+            <!-- Generated Gate Pass Ticket Preview -->
+            <aside class="ticket-stage" aria-live="polite">
+              <div class="pass-ticket" id="activeTicket">
+                <div class="ticket-perforation-top" aria-hidden="true"></div>
+
+                <div class="ticket-inner">
+                  <div class="ticket-header">
+                    <span class="ticket-eyebrow" id="ticketCommunityLabel">UNITY CLUSTER &bull; ONE-TIME PASS</span>
+                    <span class="ticket-serial" id="ticketSerial">NO. —</span>
+                  </div>
+
+                  <div class="ticket-empty-state" id="ticketEmptyState">
+                    <div class="ticket-wax-outline" aria-hidden="true">
+                      <span>1X PASS</span>
+                    </div>
+                    <h3>Awaiting Dispatch</h3>
+                    <p>
+                      Enter a visitor's name and telephone number to mint a single-use gatehouse entry code.
+                    </p>
+                  </div>
+
+                  <div class="ticket-populated" id="ticketPopulated" hidden>
+                    <div class="ticket-code-box">
+                      <span class="code-box-label">ONE-TIME ENTRY CODE</span>
+                      <div class="code-digits" id="ticketCodeDigits" aria-label="Generated pass code">
+                        <span class="digit-slot">0</span>
+                        <span class="digit-slot">0</span>
+                        <span class="digit-slot">0</span>
+                        <span class="digit-sep" aria-hidden="true">&ndash;</span>
+                        <span class="digit-slot">0</span>
+                        <span class="digit-slot">0</span>
+                        <span class="digit-slot">0</span>
+                      </div>
+                      <span class="code-instruction">Present your name &amp; code to Gatemen upon arrival</span>
+                    </div>
+
+                    <dl class="ticket-meta">
+                      <div class="meta-row">
+                        <dt>Visitor</dt>
+                        <dd id="ticketVisitorName">—</dd>
+                      </div>
+                      <div class="meta-row meta-row-phone">
+                        <dt>Telephone</dt>
+                        <dd class="phone-dd">
+                          <span class="ticket-phone-display">
+                            <span class="flag-slot flag-sm" id="ticketPhoneFlag"></span>
+                            <span id="ticketVisitorPhone" class="mono">—</span>
+                          </span>
+                          <button type="button" class="inline-edit-btn" id="editTicketPhoneBtn"
+                            title="Change visitor telephone number">
+                            Change
+                          </button>
+                        </dd>
+                      </div>
+                      <div class="ticket-phone-editor" id="ticketPhoneEditor" hidden>
+                        <div class="phone-input-group is-compact">
+                          <div class="country-picker" id="editCountryPicker">
+                            <button
+                              type="button"
+                              class="country-picker-btn"
+                              id="editCountryPickerBtn"
+                              aria-haspopup="listbox"
+                              aria-expanded="false"
+                              aria-label="Select country dialing code for edit"
+                            >
+                              <span class="flag-slot" id="editSelectedCountryFlag"></span>
+                              <span class="dial-code mono" id="editSelectedDialCode">+234</span>
+                              <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                              </svg>
+                            </button>
+                            <div class="country-dropdown" id="editCountryDropdown" hidden>
+                              <div class="country-search-wrap">
+                                <input type="search" id="editCountrySearchInput" placeholder="Search country..."
+                                  aria-label="Search country" autocomplete="off" />
+                              </div>
+                              <ul class="country-list" id="editCountryList" role="listbox" aria-label="Countries"></ul>
+                            </div>
+                          </div>
+                          <input type="tel" id="editPhoneInput" placeholder="Enter new number" autocomplete="off"
+                            maxlength="24" />
+                        </div>
+                        <div class="editor-actions">
+                          <button type="button" class="btn-outline btn-sm" id="cancelEditPhoneBtn">Cancel</button>
+                          <button type="button" class="btn-brass btn-sm" id="saveEditPhoneBtn">Save Number</button>
+                        </div>
+                      </div>
+                      <div class="meta-row" id="ticketUnitRow">
+                        <dt>Destination</dt>
+                        <dd id="ticketHostUnit">—</dd>
+                      </div>
+                      <div class="meta-row">
+                        <dt>Usage</dt>
+                        <dd>Single Entry (One-Time Only)</dd>
+                      </div>
+                    </dl>
+
+                    <div class="ticket-send-section">
+                      <span class="send-label">Dispatch Code to Visitor</span>
+                      <div class="send-buttons">
+                        <a id="sendSmsBtn" href="#" class="btn-ink btn-sm">Send SMS</a>
+                        <a id="sendWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer"
+                          class="btn-green btn-sm">WhatsApp</a>
+                        <button type="button" id="copyTicketMsgBtn" class="btn-outline btn-sm">Copy Text</button>
+                        <button type="button" id="downloadTicketBtn" class="btn-outline btn-sm">Save Slip</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ticket-perforation-bottom" aria-hidden="true"></div>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Admin Dispatch Archive -->
+          <section class="ledger-card dispatch-log-card">
+            <div class="card-header-inline">
+              <div>
+                <span class="section-folio">Dispatch Archive</span>
+                <h3>Recently Issued One-Time Codes</h3>
+              </div>
+              <div class="log-summary-pills" id="adminStats">
+                <span class="mini-stat"><strong id="adminActiveCount">0</strong> Unused</span>
+                <span class="mini-stat"><strong id="adminTotalCount">0</strong> Total Issued</span>
+              </div>
+            </div>
+
+            <div class="admin-archive-controls">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input
+                  type="search"
+                  id="adminSearchInput"
+                  placeholder="Search name, code, phone, or admin..."
+                  aria-label="Search issued codes"
+                />
+              </div>
+
+              <div class="ledger-controls">
+                <div class="filter-pills" id="adminFilterPills" role="group" aria-label="Filter issued passes by status">
+                  <button type="button" class="filter-pill is-active" data-filter="all">All</button>
+                  <button type="button" class="filter-pill" data-filter="pending">Unused</button>
+                  <button type="button" class="filter-pill" data-filter="admitted">Used</button>
+                  <button type="button" class="filter-pill" data-filter="revoked">Revoked</button>
+                </div>
+
+                <select id="adminSortSelect" class="sort-select" aria-label="Sort issued codes">
+                  <option value="newest">Newest First</option>
+                  <option value="oldest">Oldest First</option>
+                  <option value="name">Visitor Name (A–Z)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="ledger-table-wrap">
+              <div class="ledger-table-head admin-cols" aria-hidden="true">
+                <span>Code</span>
+                <span>Visitor</span>
+                <span>Telephone</span>
+                <span>Issued</span>
+                <span>Status</span>
+                <span class="col-right">Actions</span>
+              </div>
+              <div class="ledger-table-body" id="adminDispatchList">
+                <!-- Populated by app.js -->
+              </div>
+            </div>
+
+            <div class="admin-tools-bar">
+              <button type="button" class="text-link" id="seedDemoBtn">Load Sample Entries</button>
+              <span aria-hidden="true">&middot;</span>
+              <button type="button" class="text-link" id="exportLedgerBtn">Export Ledger (.json)</button>
+              <span aria-hidden="true">&middot;</span>
+              <button type="button" class="text-link" id="importLedgerBtn">Import Ledger</button>
+              <input type="file" id="importFileInput" accept="application/json,.json" hidden />
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- Clean Footer -->
+    <footer class="site-footer">
+      <div class="footer-rule" aria-hidden="true"></div>
+      <div class="footer-content">
+        <p class="footer-note">
+          &copy; 2026 <span id="footerCommunity">Unity Cluster</span> &bull; One-Time Visitor Access System
+        </p>
+        <div class="footer-actions">
+          <span class="footer-offline-badge">Offline Edition</span>
+          <button type="button" id="installPwaBtn" class="footer-download-link" hidden>Install App</button>
+        </div>
+        <p class="footer-note footer-credit">
+          Created by Antigravity and Terrence at
+          <a
+            href="https://personal-portfolio.com.ng"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="footer-credit-link"
+          >TJ</a>
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Admin Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="section-folio">Admin Configuration</span>
+          <h3 id="settingsModalTitle">Community &amp; Admin Credentials</h3>
+        </div>
+        <button type="button" class="modal-close" id="settingsCloseBtn" aria-label="Close settings">&times;</button>
+      </div>
+
+      <form id="settingsForm" class="vintage-form">
+        <div class="field-group">
+          <label for="settingCommunityName">Community / Estate Name</label>
+          <input type="text" id="settingCommunityName" maxlength="50" required />
+        </div>
+
+        <div class="field-group">
+          <label for="settingGateOfficer">Gatemen Desk Label</label>
+          <input type="text" id="settingGateOfficer" placeholder="e.g. Main Gatehouse" maxlength="40" />
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label for="settingAdminUsername">Signed-In Admin</label>
+            <input type="text" id="settingAdminUsername" readonly />
+          </div>
+
+          <div class="field-group">
+            <label for="settingAdminPassword">New Password for You</label>
+            <input type="password" id="settingAdminPassword" placeholder="Leave blank to keep current" maxlength="60" />
+          </div>
+        </div>
+
+        <div class="settings-divider"></div>
+
+        <div class="danger-zone">
+          <div>
+            <strong>Clear Registry</strong>
+            <p>Remove all visitor entries from the gatehouse ledger.</p>
+          </div>
+          <button type="button" class="btn-crimson btn-sm" id="clearAllPassesBtn">Clear All</button>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" id="settingsCancelBtn">Cancel</button>
+          <button type="submit" class="btn-brass">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+  <script>
+/* --- countries.js --- */
+/* ==========================================================================
+   Belgrave Estates — Country Flags, Dial Codes & Telephone Formatting
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const Gatehouse = (global.Gatehouse = global.Gatehouse || {});
+
+  const COUNTRIES = [
+    {
+      iso: 'NG',
+      name: 'Nigeria',
+      dial: '+234',
+      placeholder: '803 123 4567',
+      flag: '<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#008751"/><rect x="8" width="8" height="16" fill="#FFFFFF"/><rect x="16" width="8" height="16" fill="#008751"/></svg>',
+    },
+    {
+      iso: 'CA',
+      name: 'Canada',
+      dial: '+1',
+      placeholder: '416 555 0198',
+      flag: '<svg viewBox="0 0 24 16"><rect width="6" height="16" fill="#D80621"/><rect x="6" width="12" height="16" fill="#FFFFFF"/><rect x="18" width="6" height="16" fill="#D80621"/><path d="M12 3.5l1 2.5 2-.5-.8 2 1.8.8-2 1.2.4 1.5-2.4-.5v2h-0v-2l-2.4.5.4-1.5-2-1.2 1.8-.8-.8-2 2 .5z" fill="#D80621"/></svg>',
+    },
+    {
+      iso: 'US',
+      name: 'United States',
+      dial: '+1',
+      placeholder: '555 234 8910',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#B22234"/><path d="M0 2h24M0 5h24M0 8h24M0 11h24M0 14h24" stroke="#FFF" stroke-width="1.2"/><rect width="10.5" height="8.5" fill="#3C3B6E"/><circle cx="3" cy="2.5" r=".6" fill="#FFF"/><circle cx="5.5" cy="2.5" r=".6" fill="#FFF"/><circle cx="8" cy="2.5" r=".6" fill="#FFF"/><circle cx="4.2" cy="4.5" r=".6" fill="#FFF"/><circle cx="6.8" cy="4.5" r=".6" fill="#FFF"/><circle cx="3" cy="6.5" r=".6" fill="#FFF"/><circle cx="5.5" cy="6.5" r=".6" fill="#FFF"/><circle cx="8" cy="6.5" r=".6" fill="#FFF"/></svg>',
+    },
+    {
+      iso: 'GB',
+      name: 'United Kingdom',
+      dial: '+44',
+      placeholder: '7700 900123',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#012169"/><path d="M0 0l24 16M24 0L0 16" stroke="#FFF" stroke-width="3"/><path d="M0 0l24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.4"/><path d="M12 0v16M0 8h24" stroke="#FFF" stroke-width="4.5"/><path d="M12 0v16M0 8h24" stroke="#C8102E" stroke-width="2.5"/></svg>',
+    },
+    {
+      iso: 'GH',
+      name: 'Ghana',
+      dial: '+233',
+      placeholder: '24 123 4567',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#CF0921"/><rect y="5.3" width="24" height="5.4" fill="#FCD116"/><rect y="10.6" width="24" height="5.4" fill="#006B3F"/><path d="M12 5.6l.8 2.2h2.3l-1.8 1.3.7 2.2-2-1.4-2 1.4.7-2.2-1.8-1.3h2.3z" fill="#000"/></svg>',
+    },
+    {
+      iso: 'ZA',
+      name: 'South Africa',
+      dial: '+27',
+      placeholder: '82 123 4567',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="8" fill="#E03C31"/><rect y="8" width="24" height="8" fill="#001489"/><path d="M0 0l10 8-10 8" fill="#007749"/><path d="M0 2.5L7.5 8 0 13.5" fill="#FFB81C"/><path d="M0 4.2L5 8 0 11.8" fill="#000"/><path d="M10 8h14" stroke="#007749" stroke-width="3"/></svg>',
+    },
+    {
+      iso: 'KE',
+      name: 'Kenya',
+      dial: '+254',
+      placeholder: '712 345678',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="5" fill="#000"/><rect y="5.5" width="24" height="5" fill="#BB0000"/><rect y="11" width="24" height="5" fill="#006600"/><path d="M0 5.2h24M0 10.8h24" stroke="#FFF" stroke-width=".8"/><ellipse cx="12" cy="8" rx="2.2" ry="4.2" fill="#BB0000" stroke="#FFF" stroke-width=".6"/></svg>',
+    },
+    {
+      iso: 'FR',
+      name: 'France',
+      dial: '+33',
+      placeholder: '6 12 34 56 78',
+      flag: '<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#002395"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#ED2939"/></svg>',
+    },
+    {
+      iso: 'DE',
+      name: 'Germany',
+      dial: '+49',
+      placeholder: '151 23456789',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#000"/><rect y="5.3" width="24" height="5.4" fill="#DD0000"/><rect y="10.6" width="24" height="5.4" fill="#FFCE00"/></svg>',
+    },
+    {
+      iso: 'IE',
+      name: 'Ireland',
+      dial: '+353',
+      placeholder: '85 123 4567',
+      flag: '<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#169B62"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#FF883E"/></svg>',
+    },
+    {
+      iso: 'IT',
+      name: 'Italy',
+      dial: '+39',
+      placeholder: '312 345 6789',
+      flag: '<svg viewBox="0 0 24 16"><rect width="8" height="16" fill="#009246"/><rect x="8" width="8" height="16" fill="#FFF"/><rect x="16" width="8" height="16" fill="#CE2B37"/></svg>',
+    },
+    {
+      iso: 'ES',
+      name: 'Spain',
+      dial: '+34',
+      placeholder: '612 34 56 78',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="4" fill="#AA151B"/><rect y="4" width="24" height="8" fill="#F1BF00"/><rect y="12" width="24" height="4" fill="#AA151B"/></svg>',
+    },
+    {
+      iso: 'NL',
+      name: 'Netherlands',
+      dial: '+31',
+      placeholder: '6 12345678',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#AE1C28"/><rect y="5.3" width="24" height="5.4" fill="#FFF"/><rect y="10.6" width="24" height="5.4" fill="#21468B"/></svg>',
+    },
+    {
+      iso: 'AE',
+      name: 'United Arab Emirates',
+      dial: '+971',
+      placeholder: '50 123 4567',
+      flag: '<svg viewBox="0 0 24 16"><rect x="6" width="18" height="5.4" fill="#00732F"/><rect x="6" y="5.3" width="18" height="5.4" fill="#FFF"/><rect x="6" y="10.6" width="18" height="5.4" fill="#000"/><rect width="6.5" height="16" fill="#FF0000"/></svg>',
+    },
+    {
+      iso: 'IN',
+      name: 'India',
+      dial: '+91',
+      placeholder: '98765 43210',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="5.4" fill="#FF9933"/><rect y="5.3" width="24" height="5.4" fill="#FFF"/><rect y="10.6" width="24" height="5.4" fill="#138808"/><circle cx="12" cy="8" r="2" fill="none" stroke="#000080" stroke-width=".9"/></svg>',
+    },
+    {
+      iso: 'AU',
+      name: 'Australia',
+      dial: '+61',
+      placeholder: '412 345 678',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#00008B"/><path d="M0 0l10 8M10 0L0 8" stroke="#FFF" stroke-width="1.4"/><path d="M5 0v8M0 4h10" stroke="#FFF" stroke-width="2.2"/><path d="M5 0v8M0 4h10" stroke="#FF0000" stroke-width="1.2"/><circle cx="18" cy="4" r="1" fill="#FFF"/><circle cx="20" cy="8" r="1" fill="#FFF"/><circle cx="17" cy="12" r="1" fill="#FFF"/><circle cx="5" cy="12" r="1.3" fill="#FFF"/></svg>',
+    },
+    {
+      iso: 'BR',
+      name: 'Brazil',
+      dial: '+55',
+      placeholder: '11 91234 5678',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009C3B"/><polygon points="12,2 22,8 12,14 2,8" fill="#FFDF00"/><circle cx="12" cy="8" r="3.2" fill="#002776"/></svg>',
+    },
+    {
+      iso: 'JM',
+      name: 'Jamaica',
+      dial: '+1876',
+      placeholder: '555 0192',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#009B3A"/><polygon points="0,0 10,8 0,16" fill="#000"/><polygon points="24,0 14,8 24,16" fill="#000"/><path d="M0 0l24 16M24 0L0 16" stroke="#FED100" stroke-width="2.2"/></svg>',
+    },
+    {
+      iso: 'CN',
+      name: 'China',
+      dial: '+86',
+      placeholder: '138 0013 8000',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#DE2910"/><circle cx="4.5" cy="4.5" r="1.7" fill="#FFDE00"/><circle cx="8" cy="2.5" r=".6" fill="#FFDE00"/><circle cx="9.2" cy="4.2" r=".6" fill="#FFDE00"/><circle cx="9" cy="6.2" r=".6" fill="#FFDE00"/><circle cx="7.5" cy="7.5" r=".6" fill="#FFDE00"/></svg>',
+    },
+    {
+      iso: 'JP',
+      name: 'Japan',
+      dial: '+81',
+      placeholder: '90 1234 5678',
+      flag: '<svg viewBox="0 0 24 16"><rect width="24" height="16" fill="#FFF"/><circle cx="12" cy="8" r="4.2" fill="#BC002D"/></svg>',
+    },
+  ];
+
+  function cleanDigits(str) {
+    return String(str || '').replace(/\D/g, '');
+  }
+
+  function getCountryByIso(iso) {
+    return COUNTRIES.find((c) => c.iso === iso) || COUNTRIES[0];
+  }
+
+  function detectCountryFromPhone(phoneStr, fallbackIso = 'NG') {
+    const raw = String(phoneStr || '').trim();
+    if (!raw.startsWith('+')) return getCountryByIso(fallbackIso);
+    const sorted = [...COUNTRIES].sort((a, b) => b.dial.length - a.dial.length);
+    const digits = cleanDigits(raw);
+    const matched = sorted.find((c) => digits.startsWith(cleanDigits(c.dial)));
+    return matched || getCountryByIso(fallbackIso);
+  }
+
+  function formatInternationalPhone(country, rawInput) {
+    const trimmed = String(rawInput || '').trim();
+    const dialDigits = cleanDigits(country.dial);
+    let digits = cleanDigits(trimmed);
+
+    if (trimmed.startsWith('+') && digits.startsWith(dialDigits)) {
+      digits = digits.slice(dialDigits.length);
+    } else if (!trimmed.startsWith('+') && digits.length > 10 && digits.startsWith(dialDigits)) {
+      digits = digits.slice(dialDigits.length);
+    }
+
+    if (digits.startsWith('0') && digits.length >= 9) {
+      digits = digits.slice(1);
+    }
+
+    return {
+      formatted: `${country.dial} ${digits}`,
+      localDigits: digits,
+    };
+  }
+
+  function extractLocalPhone(pass) {
+    const country = getCountryByIso(pass.countryIso || detectCountryFromPhone(pass.visitorPhone).iso);
+    const dialDigits = cleanDigits(country.dial);
+    const allDigits = cleanDigits(pass.visitorPhone);
+    const local = allDigits.startsWith(dialDigits) ? allDigits.slice(dialDigits.length) : allDigits;
+    return { country, local };
+  }
+
+  Gatehouse.countries = {
+    LIST: COUNTRIES,
+    cleanDigits,
+    getCountryByIso,
+    detectCountryFromPhone,
+    formatInternationalPhone,
+    extractLocalPhone,
+  };
+})(window);
+
+
+/* --- audio.js --- */
+/* ==========================================================================
+   Belgrave Estates — Synthesized Vintage Mechanical Sound Effects
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const Gatehouse = (global.Gatehouse = global.Gatehouse || {});
+  let audioCtx = null;
+  let isEnabledFn = () => true;
+
+  function getContext() {
+    if (!isEnabledFn()) return null;
+    const AudioContextClass = global.AudioContext || global.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTick(pitch = 640) {
+    try {
+      const ctx = getContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.035);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
+  function playStamp() {
+    try {
+      const ctx = getContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(170, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } catch {
+      // Ignore audio errors
+    }
+  }
+
+  Gatehouse.audio = {
+    setEnabledProvider(fn) {
+      isEnabledFn = fn;
+    },
+    playTick,
+    playStamp,
+  };
+})(window);
+
+
+/* --- storage.js --- */
+/* ==========================================================================
+   Unity Cluster — Dual Persistence & Sync Layer
+   Supports standalone static mode (localStorage + BroadcastChannel) and
+   live multi-device LAN mode (server.js REST API + SSE).
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const Gatehouse = (global.Gatehouse = global.Gatehouse || {});
+
+  const STORAGE_KEY_PASSES = 'belgrave_gatehouse_passes_v2';
+  const STORAGE_KEY_SETTINGS = 'unity_cluster_settings_v4';
+  const SESSION_KEY_ADMIN = 'unity_cluster_admin_session_v4';
+  const CHANNEL_NAME = 'unity_cluster_sync_v4';
+
+  const DEFAULT_ADMINS = [
+    { name: 'Mr. Akpama', username: 'akpama', password: 'Akpama@1928' },
+    { name: 'Mr. Jones', username: 'jones', password: 'Jones@1928' },
+  ];
+
+  const DEFAULT_SETTINGS = {
+    communityName: 'Unity Cluster',
+    gateOfficer: 'Main Gatehouse',
+    admins: DEFAULT_ADMINS.map((a) => ({ ...a })),
+  };
+
+  const broadcast =
+    typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_SETTINGS,
+          ...parsed,
+          admins:
+            Array.isArray(parsed.admins) && parsed.admins.length > 0
+              ? parsed.admins
+              : DEFAULT_ADMINS.map((a) => ({ ...a })),
+        };
+      }
+    } catch {
+      // ignore
+    }
+    return {
+      ...DEFAULT_SETTINGS,
+      admins: DEFAULT_ADMINS.map((a) => ({ ...a })),
+    };
+  }
+
+  async function saveSettings(mode, settings, passwordUpdate = null) {
+    try {
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+    } catch {
+      // ignore
+    }
+
+    if (mode === 'server') {
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            communityName: settings.communityName,
+            gateOfficer: settings.gateOfficer,
+            passwordUpdate,
+          }),
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function loadAuthSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY_ADMIN);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && parsed.username && parsed.name) {
+        return { name: parsed.name, username: parsed.username };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function saveAuthSession(adminObj) {
+    try {
+      if (adminObj) {
+        sessionStorage.setItem(SESSION_KEY_ADMIN, JSON.stringify(adminObj));
+      } else {
+        sessionStorage.removeItem(SESSION_KEY_ADMIN);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function loadLocalPasses() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_PASSES);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveLocalPasses(passes) {
+    try {
+      localStorage.setItem(STORAGE_KEY_PASSES, JSON.stringify(passes));
+      if (broadcast) {
+        broadcast.postMessage({ type: 'PASSES_UPDATED' });
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function detectServerMode() {
+    const isHttp = global.location.protocol === 'http:' || global.location.protocol === 'https:';
+    if (!isHttp) return false;
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store' });
+      if (res.ok) {
+        const info = await res.json();
+        return Boolean(info && info.ok);
+      }
+    } catch {
+      // ignore
+    }
+    return false;
+  }
+
+  function subscribeExternalUpdates(onPassesChanged, onSettingsChanged) {
+    if (broadcast) {
+      broadcast.onmessage = (event) => {
+        if (event.data && event.data.type === 'PASSES_UPDATED') {
+          onPassesChanged();
+        }
+      };
+    }
+
+    global.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY_PASSES) onPassesChanged();
+      if (event.key === STORAGE_KEY_SETTINGS) onSettingsChanged();
+    });
+  }
+
+  Gatehouse.store = {
+    DEFAULT_ADMINS,
+    DEFAULT_SETTINGS,
+    loadSettings,
+    saveSettings,
+    loadAuthSession,
+    saveAuthSession,
+    loadLocalPasses,
+    saveLocalPasses,
+    detectServerMode,
+    subscribeExternalUpdates,
+  };
+})(window);
+
+
+/* --- app.js --- */
+/* ==========================================================================
+   Unity Cluster — Main UI Controller
+   Depends on: countries.js, audio.js, storage.js (via window.Gatehouse)
+   ========================================================================== */
+
+(function (global) {
+  'use strict';
+
+  const { countries, audio, store } = global.Gatehouse;
+  const {
+    LIST: COUNTRIES,
+    cleanDigits,
+    getCountryByIso,
+    detectCountryFromPhone,
+    formatInternationalPhone,
+    extractLocalPhone,
+  } = countries;
+
+  const state = {
+    passes: [],
+    settings: store.loadSettings(),
+    activeTab: 'gatemen',
+    currentAdmin: null,
+    activeTicketId: null,
+    selectedCountryIso: 'NG',
+    editCountryIso: 'NG',
+    gatemenFilter: 'all',
+    gatemenSearch: '',
+    gatemenSort: 'newest',
+    adminFilter: 'all',
+    adminSearch: '',
+    adminSort: 'newest',
+    justAdmittedId: null,
+    mode: 'local',
+  };
+
+  audio.setEnabledProvider(() => true);
+
+  // =========================================================================
+  // DOM References
+  // =========================================================================
+
+  const els = {
+    communityTitle: document.getElementById('communityTitle'),
+    footerCommunity: document.getElementById('footerCommunity'),
+    ticketCommunityLabel: document.getElementById('ticketCommunityLabel'),
+
+    portalTabsContainer: document.querySelector('.portal-tabs'),
+    tabGatemen: document.getElementById('tabGatemen'),
+    tabAdmin: document.getElementById('tabAdmin'),
+    panelGatemen: document.getElementById('panelGatemen'),
+    panelAdmin: document.getElementById('panelAdmin'),
+    gatemenPendingBadge: document.getElementById('gatemenPendingBadge'),
+    adminTabCaption: document.getElementById('adminTabCaption'),
+
+    // Gatemen Section
+    statPending: document.getElementById('statPending'),
+    statAdmitted: document.getElementById('statAdmitted'),
+    statTotal: document.getElementById('statTotal'),
+    verifyNameInput: document.getElementById('verifyNameInput'),
+    verifyCodeInput: document.getElementById('verifyCodeInput'),
+    clearVerifyBtn: document.getElementById('clearVerifyBtn'),
+    verifyResultBox: document.getElementById('verifyResultBox'),
+    gatemenSearchInput: document.getElementById('gatemenSearchInput'),
+    gatemenSortSelect: document.getElementById('gatemenSortSelect'),
+    gatemenFilterPills: document.querySelectorAll('#gatemenFilterPills .filter-pill'),
+    gatemenLedgerList: document.getElementById('gatemenLedgerList'),
+
+    // Admin Auth
+    adminLoginView: document.getElementById('adminLoginView'),
+    adminLoginForm: document.getElementById('adminLoginForm'),
+    adminUsernameInput: document.getElementById('adminUsernameInput'),
+    adminPasswordInput: document.getElementById('adminPasswordInput'),
+    adminLoginError: document.getElementById('adminLoginError'),
+    adminWorkspaceView: document.getElementById('adminWorkspaceView'),
+    signedInUsernameLabel: document.getElementById('signedInUsernameLabel'),
+    adminLogoutBtn: document.getElementById('adminLogoutBtn'),
+    settingsOpenBtn: document.getElementById('settingsOpenBtn'),
+
+    // Admin Form & Ticket
+    issuePassForm: document.getElementById('issuePassForm'),
+    visitorName: document.getElementById('visitorName'),
+    phoneInputGroup: document.getElementById('phoneInputGroup'),
+    countryPicker: document.getElementById('countryPicker'),
+    countryPickerBtn: document.getElementById('countryPickerBtn'),
+    selectedCountryFlag: document.getElementById('selectedCountryFlag'),
+    selectedDialCode: document.getElementById('selectedDialCode'),
+    countryDropdown: document.getElementById('countryDropdown'),
+    countrySearchInput: document.getElementById('countrySearchInput'),
+    countryList: document.getElementById('countryList'),
+    visitorPhone: document.getElementById('visitorPhone'),
+    hostUnit: document.getElementById('hostUnit'),
+    visitNote: document.getElementById('visitNote'),
+    visitorNameError: document.getElementById('visitorNameError'),
+    visitorPhoneError: document.getElementById('visitorPhoneError'),
+
+    activeTicket: document.getElementById('activeTicket'),
+    ticketSerial: document.getElementById('ticketSerial'),
+    ticketEmptyState: document.getElementById('ticketEmptyState'),
+    ticketPopulated: document.getElementById('ticketPopulated'),
+    ticketCodeDigits: document.getElementById('ticketCodeDigits'),
+    ticketVisitorName: document.getElementById('ticketVisitorName'),
+    ticketPhoneFlag: document.getElementById('ticketPhoneFlag'),
+    ticketVisitorPhone: document.getElementById('ticketVisitorPhone'),
+    editTicketPhoneBtn: document.getElementById('editTicketPhoneBtn'),
+    ticketPhoneEditor: document.getElementById('ticketPhoneEditor'),
+    editCountryPicker: document.getElementById('editCountryPicker'),
+    editCountryPickerBtn: document.getElementById('editCountryPickerBtn'),
+    editSelectedCountryFlag: document.getElementById('editSelectedCountryFlag'),
+    editSelectedDialCode: document.getElementById('editSelectedDialCode'),
+    editCountryDropdown: document.getElementById('editCountryDropdown'),
+    editCountrySearchInput: document.getElementById('editCountrySearchInput'),
+    editCountryList: document.getElementById('editCountryList'),
+    editPhoneInput: document.getElementById('editPhoneInput'),
+    cancelEditPhoneBtn: document.getElementById('cancelEditPhoneBtn'),
+    saveEditPhoneBtn: document.getElementById('saveEditPhoneBtn'),
+    ticketHostUnit: document.getElementById('ticketHostUnit'),
+    ticketUnitRow: document.getElementById('ticketUnitRow'),
+    sendSmsBtn: document.getElementById('sendSmsBtn'),
+    sendWhatsappBtn: document.getElementById('sendWhatsappBtn'),
+    copyTicketMsgBtn: document.getElementById('copyTicketMsgBtn'),
+    downloadTicketBtn: document.getElementById('downloadTicketBtn'),
+
+    // Admin Archive
+    adminActiveCount: document.getElementById('adminActiveCount'),
+    adminTotalCount: document.getElementById('adminTotalCount'),
+    adminSearchInput: document.getElementById('adminSearchInput'),
+    adminSortSelect: document.getElementById('adminSortSelect'),
+    adminFilterPills: document.querySelectorAll('#adminFilterPills .filter-pill'),
+    adminDispatchList: document.getElementById('adminDispatchList'),
+
+    seedDemoBtn: document.getElementById('seedDemoBtn'),
+    exportLedgerBtn: document.getElementById('exportLedgerBtn'),
+    importLedgerBtn: document.getElementById('importLedgerBtn'),
+    importFileInput: document.getElementById('importFileInput'),
+
+    // Settings Modal
+    settingsModal: document.getElementById('settingsModal'),
+    settingsForm: document.getElementById('settingsForm'),
+    settingCommunityName: document.getElementById('settingCommunityName'),
+    settingGateOfficer: document.getElementById('settingGateOfficer'),
+    settingAdminUsername: document.getElementById('settingAdminUsername'),
+    settingAdminPassword: document.getElementById('settingAdminPassword'),
+    settingsCloseBtn: document.getElementById('settingsCloseBtn'),
+    settingsCancelBtn: document.getElementById('settingsCancelBtn'),
+    clearAllPassesBtn: document.getElementById('clearAllPassesBtn'),
+
+    toastRegion: document.getElementById('toastRegion'),
+  };
+
+  // =========================================================================
+  // Helpers
+  // =========================================================================
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function generateId() {
+    if (global.crypto && typeof global.crypto.randomUUID === 'function') {
+      return global.crypto.randomUUID();
+    }
+    return `pass_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function generateRandomSixDigitCode() {
+    const activeCodes = new Set(
+      state.passes.filter((p) => p.status === 'pending').map((p) => p.code)
+    );
+    const buf = new Uint32Array(1);
+    for (let attempt = 0; attempt < 50; attempt++) {
+      let num;
+      if (global.crypto && global.crypto.getRandomValues) {
+        global.crypto.getRandomValues(buf);
+        num = 100000 + (buf[0] % 900000);
+      } else {
+        num = Math.floor(100000 + Math.random() * 900000);
+      }
+      const code = String(num);
+      if (!activeCodes.has(code)) return code;
+    }
+    return String(Math.floor(100000 + Math.random() * 900000));
+  }
+
+  function formatCode(code) {
+    const clean = cleanDigits(code);
+    return clean.length === 6 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean;
+  }
+
+  function normalizeName(str) {
+    return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function namesMatch(passName, enteredName) {
+    const a = normalizeName(passName);
+    const b = normalizeName(enteredName);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (b.length >= 2) {
+      return b.split(' ').every((token) => a.includes(token));
+    }
+    return false;
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '\u2014';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '\u2014';
+    return d.toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  function filterAndSortPasses(passes, { filter, search, sort }) {
+    const query = normalizeName(search);
+    const queryDigits = cleanDigits(search);
+
+    const filtered = passes.filter((pass) => {
+      const status = pass.status || 'pending';
+      if (filter !== 'all' && status !== filter) return false;
+      if (!query && !queryDigits) return true;
+
+      const matchName = normalizeName(pass.visitorName).includes(query);
+      const matchUnit = normalizeName(pass.hostUnit).includes(query);
+      const matchIssuer = normalizeName(pass.issuedBy).includes(query);
+      const matchCode = queryDigits ? pass.code.includes(queryDigits) : false;
+      const matchPhone = queryDigits ? cleanDigits(pass.visitorPhone).includes(queryDigits) : false;
+      return matchName || matchUnit || matchIssuer || matchCode || matchPhone;
+    });
+
+    const sorted = [...filtered];
+    if (sort === 'oldest') {
+      sorted.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    } else if (sort === 'name') {
+      sorted.sort((a, b) => a.visitorName.localeCompare(b.visitorName));
+    } else {
+      sorted.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+    return sorted;
+  }
+
+  function buildVisitorInviteMessage(pass) {
+    const community = state.settings.communityName || store.DEFAULT_SETTINGS.communityName;
+    const unitLine = pass.hostUnit ? `\nDestination: ${pass.hostUnit}` : '';
+    return (
+      `Hello ${pass.visitorName},\n` +
+      `Your one-time visitor gate pass for ${community} is ready.\n\n` +
+      `Gate Code: ${formatCode(pass.code)}` +
+      `${unitLine}\n` +
+      `Pass Type: Single Entry (One-Time Use)\n\n` +
+      `Please present your name and this code to the Gatemen at the entrance.`
+    );
+  }
+
+  function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = message;
+    els.toastRegion.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.add('is-leaving');
+      setTimeout(() => toast.remove(), 240);
+    }, 2800);
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return fallbackCopy(text);
+  }
+
+  function fallbackCopy(text) {
+    return new Promise((resolve) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch {
+        // ignore
+      }
+      ta.remove();
+      resolve();
+    });
+  }
+
+  // =========================================================================
+  // Persistence Operations
+  // =========================================================================
+
+  function setAuthSession(adminObj) {
+    state.currentAdmin = adminObj ? { name: adminObj.name, username: adminObj.username } : null;
+    store.saveAuthSession(state.currentAdmin);
+    renderAdminAuthState();
+  }
+
+  async function initPersistence() {
+    state.settings = store.loadSettings();
+    state.currentAdmin = store.loadAuthSession();
+    applySettingsToUI();
+    renderAdminAuthState();
+
+    const serverUp = await store.detectServerMode();
+    if (serverUp) {
+      state.mode = 'server';
+      await fetchServerSettings();
+      await fetchServerPasses();
+      connectServerEvents();
+      return;
+    }
+
+    state.mode = 'local';
+    state.passes = store.loadLocalPasses();
+    renderAll();
+  }
+
+  async function fetchServerSettings() {
+    try {
+      const res = await fetch('/api/settings', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.settings) {
+          state.settings = { ...state.settings, ...data.settings };
+          applySettingsToUI();
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function fetchServerPasses() {
+    try {
+      const res = await fetch('/api/passes', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.passes)) {
+          state.passes = data.passes;
+          renderAll();
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function connectServerEvents() {
+    if (typeof EventSource === 'undefined') return;
+    const es = new EventSource('/api/events');
+    es.onmessage = (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload && Array.isArray(payload.passes)) {
+          state.passes = payload.passes;
+          renderAll();
+        }
+      } catch {
+        // ignore
+      }
+    };
+  }
+
+  async function createPassRecord(passInput) {
+    const pass = {
+      id: generateId(),
+      serial: `UC-${String(Math.floor(1000 + Math.random() * 9000))}`,
+      code: generateRandomSixDigitCode(),
+      visitorName: passInput.visitorName.trim(),
+      visitorPhone: passInput.visitorPhone.trim(),
+      countryIso: passInput.countryIso || 'NG',
+      dialCode: passInput.dialCode || '+234',
+      hostUnit: passInput.hostUnit.trim(),
+      visitNote: passInput.visitNote.trim(),
+      issuedBy: state.currentAdmin ? state.currentAdmin.name : 'Admin',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      admittedAt: null,
+      revokedAt: null,
+      verifiedBy: null,
+    };
+
+    if (state.mode === 'server') {
+      const res = await fetch('/api/passes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pass),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state.passes = data.passes;
+        return data.created || pass;
+      }
+    }
+
+    state.passes.unshift(pass);
+    store.saveLocalPasses(state.passes);
+    return pass;
+  }
+
+  async function patchPassRecord(id, patch) {
+    if (state.mode === 'server') {
+      const res = await fetch(`/api/passes/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        state.passes = data.passes;
+        renderAll();
+        return;
+      }
+    }
+
+    const idx = state.passes.findIndex((p) => p.id === id);
+    if (idx !== -1) {
+      state.passes[idx] = { ...state.passes[idx], ...patch };
+      store.saveLocalPasses(state.passes);
+      renderAll();
+    }
+  }
+
+  async function updatePassStatus(id, nextStatus) {
+    const nowIso = new Date().toISOString();
+    const patch = { status: nextStatus };
+
+    if (nextStatus === 'admitted') {
+      patch.admittedAt = nowIso;
+      patch.verifiedBy = state.settings.gateOfficer || 'Gatemen Desk';
+      state.justAdmittedId = id;
+      audio.playStamp();
+    } else if (nextStatus === 'revoked') {
+      patch.revokedAt = nowIso;
+      audio.playTick(300);
+    }
+
+    await patchPassRecord(id, patch);
+  }
+
+  async function deletePassRecord(id) {
+    if (state.mode === 'server') {
+      const res = await fetch(`/api/passes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (res.ok) {
+        const data = await res.json();
+        state.passes = data.passes;
+        renderAll();
+        return;
+      }
+    }
+
+    state.passes = state.passes.filter((p) => p.id !== id);
+    if (state.activeTicketId === id) state.activeTicketId = null;
+    store.saveLocalPasses(state.passes);
+    renderAll();
+  }
+
+  async function replaceAllPasses(newPasses) {
+    if (state.mode === 'server') {
+      await fetch('/api/passes/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passes: newPasses }),
+      });
+      await fetchServerPasses();
+      return;
+    }
+
+    state.passes = newPasses;
+    store.saveLocalPasses(state.passes);
+    renderAll();
+  }
+
+  store.subscribeExternalUpdates(
+    () => {
+      if (state.mode === 'local') {
+        state.passes = store.loadLocalPasses();
+        renderAll();
+      }
+    },
+    () => {
+      state.settings = store.loadSettings();
+      applySettingsToUI();
+    }
+  );
+
+  // =========================================================================
+  // Tab Navigation
+  // =========================================================================
+
+  function switchTab(target, updateHash = true) {
+    const isAdmin = target === 'admin';
+    state.activeTab = isAdmin ? 'admin' : 'gatemen';
+
+    els.portalTabsContainer.dataset.active = state.activeTab;
+    els.tabGatemen.classList.toggle('is-active', !isAdmin);
+    els.tabGatemen.setAttribute('aria-selected', String(!isAdmin));
+    els.tabAdmin.classList.toggle('is-active', isAdmin);
+    els.tabAdmin.setAttribute('aria-selected', String(isAdmin));
+
+    if (isAdmin) {
+      els.panelGatemen.classList.remove('is-active');
+      els.panelGatemen.hidden = true;
+      els.panelAdmin.hidden = false;
+      requestAnimationFrame(() => els.panelAdmin.classList.add('is-active'));
+      if (!state.currentAdmin) {
+        setTimeout(() => els.adminUsernameInput.focus(), 60);
+      }
+    } else {
+      els.panelAdmin.classList.remove('is-active');
+      els.panelAdmin.hidden = true;
+      els.panelGatemen.hidden = false;
+      requestAnimationFrame(() => els.panelGatemen.classList.add('is-active'));
+    }
+
+    if (updateHash) {
+      const nextHash = `#${state.activeTab}`;
+      if (global.location.hash !== nextHash) {
+        history.replaceState(null, '', nextHash);
+      }
+    }
+  }
+
+  function syncTabFromHash() {
+    const hash = global.location.hash.replace('#', '').toLowerCase();
+    switchTab(hash === 'admin' ? 'admin' : 'gatemen', false);
+  }
+
+  // =========================================================================
+  // Country Flag Picker Controller
+  // =========================================================================
+
+  function createCountryPicker({
+    pickerEl,
+    btnEl,
+    flagEl,
+    dialEl,
+    dropdownEl,
+    searchEl,
+    listEl,
+    phoneInputEl,
+    getIso,
+    setIso,
+  }) {
+    function renderSelected() {
+      const country = getCountryByIso(getIso());
+      flagEl.innerHTML = country.flag;
+      dialEl.textContent = country.dial;
+      if (phoneInputEl) phoneInputEl.placeholder = country.placeholder;
+    }
+
+    function renderList(filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      const selectedIso = getIso();
+      const matches = COUNTRIES.filter(
+        (c) =>
+          !q ||
+          c.name.toLowerCase().includes(q) ||
+          c.dial.includes(q) ||
+          c.iso.toLowerCase().includes(q)
+      );
+
+      if (matches.length === 0) {
+        listEl.innerHTML =
+          '<li style="padding:10px;font-size:0.82rem;color:var(--ink-muted);text-align:center;">No matching country</li>';
+        return;
+      }
+
+      listEl.innerHTML = matches
+        .map(
+          (c) => `
+          <li>
+            <button
+              type="button"
+              class="country-option${c.iso === selectedIso ? ' is-selected' : ''}"
+              role="option"
+              aria-selected="${c.iso === selectedIso}"
+              data-iso="${c.iso}"
+            >
+              <span class="country-option-left">
+                <span class="flag-slot">${c.flag}</span>
+                <span class="country-name">${escapeHtml(c.name)}</span>
+              </span>
+              <span class="country-dial">${escapeHtml(c.dial)}</span>
+            </button>
+          </li>`
+        )
+        .join('');
+    }
+
+    function openDropdown() {
+      dropdownEl.hidden = false;
+      btnEl.setAttribute('aria-expanded', 'true');
+      searchEl.value = '';
+      renderList('');
+      setTimeout(() => searchEl.focus(), 20);
+    }
+
+    function closeDropdown() {
+      dropdownEl.hidden = true;
+      btnEl.setAttribute('aria-expanded', 'false');
+    }
+
+    btnEl.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (dropdownEl.hidden) openDropdown();
+      else closeDropdown();
+    });
+
+    searchEl.addEventListener('input', () => renderList(searchEl.value));
+
+    listEl.addEventListener('click', (event) => {
+      const opt = event.target.closest('button[data-iso]');
+      if (!opt) return;
+      setIso(opt.dataset.iso);
+      renderSelected();
+      closeDropdown();
+      if (phoneInputEl) phoneInputEl.focus();
+      audio.playTick(580);
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!pickerEl.contains(event.target)) closeDropdown();
+    });
+
+    renderSelected();
+    return { renderSelected, closeDropdown };
+  }
+
+  const mainCountryPicker = createCountryPicker({
+    pickerEl: els.countryPicker,
+    btnEl: els.countryPickerBtn,
+    flagEl: els.selectedCountryFlag,
+    dialEl: els.selectedDialCode,
+    dropdownEl: els.countryDropdown,
+    searchEl: els.countrySearchInput,
+    listEl: els.countryList,
+    phoneInputEl: els.visitorPhone,
+    getIso: () => state.selectedCountryIso,
+    setIso: (iso) => {
+      state.selectedCountryIso = iso;
+    },
+  });
+
+  const editCountryPicker = createCountryPicker({
+    pickerEl: els.editCountryPicker,
+    btnEl: els.editCountryPickerBtn,
+    flagEl: els.editSelectedCountryFlag,
+    dialEl: els.editSelectedDialCode,
+    dropdownEl: els.editCountryDropdown,
+    searchEl: els.editCountrySearchInput,
+    listEl: els.editCountryList,
+    phoneInputEl: els.editPhoneInput,
+    getIso: () => state.editCountryIso,
+    setIso: (iso) => {
+      state.editCountryIso = iso;
+    },
+  });
+
+  // =========================================================================
+  // UI Rendering
+  // =========================================================================
+
+  function applySettingsToUI() {
+    const name = state.settings.communityName || store.DEFAULT_SETTINGS.communityName;
+    els.communityTitle.textContent = name;
+    els.footerCommunity.textContent = name;
+    els.ticketCommunityLabel.textContent = `${name.toUpperCase()} \u2022 ONE-TIME PASS`;
+    document.title = `${name} \u2014 Gatehouse & Visitor Access`;
+
+    if (state.currentAdmin) {
+      els.signedInUsernameLabel.textContent = `${state.currentAdmin.name} (${state.currentAdmin.username})`;
+    }
+  }
+
+  function renderAdminAuthState() {
+    const authed = Boolean(state.currentAdmin);
+    els.adminLoginView.hidden = authed;
+    els.adminWorkspaceView.hidden = !authed;
+
+    if (authed) {
+      els.adminTabCaption.innerHTML = '<span>Issue One-Time Code</span>';
+      els.signedInUsernameLabel.textContent = `${state.currentAdmin.name} (${state.currentAdmin.username})`;
+    } else {
+      els.adminTabCaption.innerHTML = `
+        <svg class="tab-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span>Sign In Required</span>
+      `;
+    }
+  }
+
+  function animateCodeDigits(codeStr) {
+    const slots = els.ticketCodeDigits.querySelectorAll('.digit-slot');
+    const digits = String(codeStr).padStart(6, '0').slice(0, 6).split('');
+
+    slots.forEach((slot, index) => {
+      const targetDigit = digits[index];
+      let ticks = 0;
+      const maxTicks = 5 + index * 2;
+      const interval = setInterval(() => {
+        ticks += 1;
+        if (ticks < maxTicks) {
+          slot.textContent = String(Math.floor(Math.random() * 10));
+        } else {
+          clearInterval(interval);
+          slot.textContent = targetDigit;
+          audio.playTick(540 + index * 55);
+        }
+        slot.classList.remove('is-rolling');
+        void slot.offsetWidth;
+        slot.classList.add('is-rolling');
+      }, 36);
+    });
+  }
+
+  function renderActiveTicket(pass, animateDigits = false) {
+    els.ticketPhoneEditor.hidden = true;
+    editCountryPicker.closeDropdown();
+
+    if (!pass) {
+      els.ticketEmptyState.hidden = false;
+      els.ticketPopulated.hidden = true;
+      els.ticketSerial.textContent = 'NO. \u2014';
+      return;
+    }
+
+    const country = getCountryByIso(pass.countryIso || detectCountryFromPhone(pass.visitorPhone).iso);
+
+    els.ticketEmptyState.hidden = true;
+    els.ticketPopulated.hidden = false;
+    els.ticketSerial.textContent = pass.serial || 'NO. 0001';
+    els.ticketVisitorName.textContent = pass.visitorName;
+    els.ticketPhoneFlag.innerHTML = country.flag;
+    els.ticketVisitorPhone.textContent = pass.visitorPhone;
+    els.editTicketPhoneBtn.hidden = pass.status !== 'pending';
+
+    if (pass.hostUnit) {
+      els.ticketUnitRow.hidden = false;
+      els.ticketHostUnit.textContent = pass.hostUnit;
+    } else {
+      els.ticketUnitRow.hidden = true;
+    }
+
+    if (animateDigits) {
+      els.activeTicket.classList.remove('is-minting');
+      void els.activeTicket.offsetWidth;
+      els.activeTicket.classList.add('is-minting');
+      animateCodeDigits(pass.code);
+    } else {
+      const slots = els.ticketCodeDigits.querySelectorAll('.digit-slot');
+      const digits = String(pass.code).padStart(6, '0').split('');
+      slots.forEach((slot, i) => {
+        slot.textContent = digits[i] || '0';
+      });
+    }
+
+    const inviteMsg = buildVisitorInviteMessage(pass);
+    const phoneDigits = cleanDigits(pass.visitorPhone);
+    els.sendSmsBtn.href = `sms:${encodeURIComponent(pass.visitorPhone)}?body=${encodeURIComponent(inviteMsg)}`;
+    els.sendWhatsappBtn.href = phoneDigits
+      ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(inviteMsg)}`
+      : `https://wa.me/?text=${encodeURIComponent(inviteMsg)}`;
+  }
+
+  function renderStatusBadge(pass, allowJustAdmittedAnim = false) {
+    const status = pass.status || 'pending';
+    const labelMap = {
+      pending: 'Unused (1x)',
+      admitted: 'Used & Admitted',
+      revoked: 'Revoked',
+    };
+    const justStamped =
+      allowJustAdmittedAnim && status === 'admitted' && state.justAdmittedId === pass.id
+        ? ' just-stamped'
+        : '';
+    return `<span class="status-stamp is-${status}${justStamped}">${labelMap[status] || status}</span>`;
+  }
+
+  function buildLedgerRowHtml(pass, idx, mode) {
+    const status = pass.status || 'pending';
+    const country = getCountryByIso(
+      pass.countryIso || detectCountryFromPhone(pass.visitorPhone).iso
+    );
+    const subMeta = [pass.hostUnit, pass.visitNote].filter(Boolean).join(' \u2022 ');
+
+    let actionHtml = '';
+    if (mode === 'admin') {
+      const toggleBtn =
+        status === 'pending'
+          ? `<button type="button" class="btn-outline btn-sm" data-action="revoke" data-id="${escapeHtml(pass.id)}">Revoke</button>`
+          : `<button type="button" class="btn-outline btn-sm" data-action="delete" data-id="${escapeHtml(pass.id)}">Remove</button>`;
+      actionHtml = `
+        <button type="button" class="btn-outline btn-sm" data-action="view-ticket" data-id="${escapeHtml(pass.id)}">Pass</button>
+        <button type="button" class="btn-ink btn-sm" data-action="copy-invite" data-id="${escapeHtml(pass.id)}">Copy</button>
+        ${toggleBtn}
+      `;
+    } else if (status === 'pending') {
+      actionHtml = `<button type="button" class="btn-green btn-sm" data-action="admit" data-id="${escapeHtml(pass.id)}">Confirm &amp; Admit</button>`;
+    } else if (status === 'admitted') {
+      actionHtml = `<span class="consumed-note mono">Used</span>`;
+    } else {
+      actionHtml = `<span class="muted-dash">\u2014</span>`;
+    }
+
+    const colClass = mode === 'admin' ? 'admin-cols' : 'gatemen-cols';
+
+    return `
+      <div class="ledger-row ${colClass} state-${status}" style="animation-delay: ${Math.min(idx * 22, 140)}ms">
+        <div class="cell-code" data-label="Code">
+          <span class="code-chip">${escapeHtml(formatCode(pass.code))}</span>
+        </div>
+        <div class="cell-visitor" data-label="Visitor">
+          <span class="visitor-title">${escapeHtml(pass.visitorName)}</span>
+          ${subMeta ? `<span class="cell-sub">${escapeHtml(subMeta)}</span>` : ''}
+        </div>
+        <div class="cell-phone" data-label="Telephone">
+          <span class="row-phone-chip mono"><span class="flag-slot flag-sm">${country.flag}</span>${escapeHtml(pass.visitorPhone)}</span>
+        </div>
+        <div class="cell-issued" data-label="Issued">
+          <span>${escapeHtml(pass.issuedBy || 'Admin')}</span>
+          <span class="cell-sub">${escapeHtml(formatDateTime(pass.createdAt))}${pass.admittedAt ? ` \u2022 Used ${escapeHtml(formatDateTime(pass.admittedAt))}` : ''}</span>
+        </div>
+        <div class="cell-status" data-label="Status">
+          ${renderStatusBadge(pass, mode === 'gatemen')}
+        </div>
+        <div class="cell-actions">
+          ${actionHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAdminList() {
+    const activeCount = state.passes.filter((p) => p.status === 'pending').length;
+    els.adminActiveCount.textContent = String(activeCount);
+    els.adminTotalCount.textContent = String(state.passes.length);
+
+    const visiblePasses = filterAndSortPasses(state.passes, {
+      filter: state.adminFilter,
+      search: state.adminSearch,
+      sort: state.adminSort,
+    });
+
+    if (state.passes.length === 0) {
+      els.adminDispatchList.innerHTML =
+        '<div class="empty-ledger">No one-time gate codes have been issued yet. Enter a visitor\'s name and telephone above to mint the first code.</div>';
+      return;
+    }
+
+    if (visiblePasses.length === 0) {
+      els.adminDispatchList.innerHTML =
+        '<div class="empty-ledger">No issued codes match the selected filter or search query.</div>';
+      return;
+    }
+
+    els.adminDispatchList.innerHTML = visiblePasses
+      .map((pass, idx) => buildLedgerRowHtml(pass, idx, 'admin'))
+      .join('');
+  }
+
+  function renderGatemenStatsAndBadge() {
+    const pending = state.passes.filter((p) => p.status === 'pending').length;
+    const admitted = state.passes.filter((p) => p.status === 'admitted').length;
+
+    els.statPending.textContent = String(pending);
+    els.statAdmitted.textContent = String(admitted);
+    els.statTotal.textContent = String(state.passes.length);
+
+    const prevCount = els.gatemenPendingBadge.textContent;
+    els.gatemenPendingBadge.textContent = String(pending);
+    els.gatemenPendingBadge.classList.toggle('is-empty', pending === 0);
+    if (prevCount !== String(pending)) {
+      els.gatemenPendingBadge.classList.remove('is-bumped');
+      void els.gatemenPendingBadge.offsetWidth;
+      els.gatemenPendingBadge.classList.add('is-bumped');
+    }
+  }
+
+  function renderVerifyResult() {
+    const rawName = els.verifyNameInput.value.trim();
+    const rawCode = cleanDigits(els.verifyCodeInput.value);
+
+    if (!rawName && !rawCode) {
+      els.verifyResultBox.innerHTML = `
+        <div class="verify-idle">
+          <span class="verify-icon" aria-hidden="true">&#9670;</span>
+          <span>Enter a visitor name or 6-digit code above to verify against all Admin-issued one-time passes.</span>
+        </div>`;
+      return;
+    }
+
+    if (rawCode.length === 6) {
+      const match = state.passes.find((p) => p.code === rawCode);
+      if (!match) {
+        els.verifyResultBox.innerHTML = `
+          <div class="verify-banner is-invalid">
+            <div>
+              <p class="verify-banner-title">No Matching Gate Code Found</p>
+              <p class="verify-banner-detail">Code <strong class="mono">${escapeHtml(formatCode(rawCode))}</strong> does not exist in the Admin registry.</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const hasName = rawName.length > 0;
+      const isNameOk = hasName ? namesMatch(match.visitorName, rawName) : true;
+
+      if (match.status !== 'pending') {
+        const statusDesc =
+          match.status === 'admitted'
+            ? `This one-time code was ALREADY USED on ${formatDateTime(match.admittedAt)} and cannot be used again.`
+            : 'This pass was revoked by the Admin.';
+        els.verifyResultBox.innerHTML = `
+          <div class="verify-banner is-invalid">
+            <div>
+              <p class="verify-banner-title">One-Time Code ${escapeHtml(formatCode(match.code))} Cannot Be Used</p>
+              <p class="verify-banner-detail">Issued to <strong>${escapeHtml(match.visitorName)}</strong> (${escapeHtml(match.visitorPhone)}). ${escapeHtml(statusDesc)}</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      if (hasName && isNameOk) {
+        els.verifyResultBox.innerHTML = `
+          <div class="verify-banner is-match">
+            <div>
+              <p class="verify-banner-title">Name &amp; One-Time Code Verified — Ready for Entry</p>
+              <p class="verify-banner-detail">
+                <strong>${escapeHtml(match.visitorName)}</strong> &bull; Code <strong class="mono">${escapeHtml(formatCode(match.code))}</strong> &bull; ${escapeHtml(match.visitorPhone)}
+                ${match.hostUnit ? `&bull; Dest: ${escapeHtml(match.hostUnit)}` : ''}
+              </p>
+            </div>
+            <button type="button" class="btn-green" data-action="admit-from-verify" data-id="${escapeHtml(match.id)}">
+              Confirm &amp; Admit Visitor
+            </button>
+          </div>`;
+        return;
+      }
+
+      if (hasName && !isNameOk) {
+        els.verifyResultBox.innerHTML = `
+          <div class="verify-banner is-partial">
+            <div>
+              <p class="verify-banner-title">Name Mismatch Warning</p>
+              <p class="verify-banner-detail">
+                Code <strong class="mono">${escapeHtml(formatCode(match.code))}</strong> is registered to <strong>${escapeHtml(match.visitorName)}</strong>, which differs from "<em>${escapeHtml(rawName)}</em>". Please verify before admitting.
+              </p>
+            </div>
+            <button type="button" class="btn-outline" data-action="admit-from-verify" data-id="${escapeHtml(match.id)}">
+              Admit Anyway
+            </button>
+          </div>`;
+        return;
+      }
+
+      els.verifyResultBox.innerHTML = `
+        <div class="verify-banner is-partial">
+          <div>
+            <p class="verify-banner-title">One-Time Code Located — Confirm Visitor Name</p>
+            <p class="verify-banner-detail">
+              Code <strong class="mono">${escapeHtml(formatCode(match.code))}</strong> belongs to <strong>${escapeHtml(match.visitorName)}</strong> (${escapeHtml(match.visitorPhone)}). Confirm the guest states this name.
+            </p>
+          </div>
+          <button type="button" class="btn-green" data-action="admit-from-verify" data-id="${escapeHtml(match.id)}">
+            Name Matches — Admit
+          </button>
+        </div>`;
+      return;
+    }
+
+    const matches = state.passes.filter((p) => {
+      const codeMatch = rawCode ? p.code.includes(rawCode) : true;
+      const nameMatch = rawName ? normalizeName(p.visitorName).includes(normalizeName(rawName)) : true;
+      return codeMatch && nameMatch;
+    });
+
+    if (matches.length === 0) {
+      els.verifyResultBox.innerHTML = `
+        <div class="verify-banner is-invalid">
+          <div>
+            <p class="verify-banner-title">No Matching Entries</p>
+            <p class="verify-banner-detail">No visitor passes match your current input.</p>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const activeMatches = matches.filter((p) => p.status === 'pending');
+    const previewList = (activeMatches.length > 0 ? activeMatches : matches).slice(0, 3);
+    const itemsText = previewList
+      .map(
+        (p) =>
+          `${p.visitorName} (${formatCode(p.code)} \u2014 ${p.status === 'pending' ? 'UNUSED' : p.status.toUpperCase()})`
+      )
+      .join(' | ');
+
+    els.verifyResultBox.innerHTML = `
+      <div class="verify-banner is-partial">
+        <div>
+          <p class="verify-banner-title">${matches.length} Possible Ledger Match${matches.length > 1 ? 'es' : ''}</p>
+          <p class="verify-banner-detail">${escapeHtml(itemsText)}</p>
+        </div>
+      </div>`;
+  }
+
+  function renderGatemenLedger() {
+    const filtered = filterAndSortPasses(state.passes, {
+      filter: state.gatemenFilter,
+      search: state.gatemenSearch,
+      sort: state.gatemenSort,
+    });
+
+    if (state.passes.length === 0) {
+      els.gatemenLedgerList.innerHTML =
+        '<div class="empty-ledger">No gate codes have been issued by the Admins yet.</div>';
+      return;
+    }
+
+    if (filtered.length === 0) {
+      els.gatemenLedgerList.innerHTML =
+        '<div class="empty-ledger">No gate codes match the selected filter or search query.</div>';
+      return;
+    }
+
+    els.gatemenLedgerList.innerHTML = filtered
+      .map((pass, idx) => buildLedgerRowHtml(pass, idx, 'gatemen'))
+      .join('');
+
+    state.justAdmittedId = null;
+  }
+
+  function renderAll() {
+    const activeTicket =
+      state.passes.find((p) => p.id === state.activeTicketId) || state.passes[0] || null;
+    if (activeTicket && !state.activeTicketId) {
+      state.activeTicketId = activeTicket.id;
+    }
+    renderActiveTicket(activeTicket, false);
+    renderAdminList();
+    renderGatemenStatsAndBadge();
+    renderVerifyResult();
+    renderGatemenLedger();
+  }
+
+  // =========================================================================
+  // Downloadable Vintage Gate Pass Slip
+  // =========================================================================
+
+  function downloadPassSlip(pass) {
+    const community = escapeHtml(state.settings.communityName || store.DEFAULT_SETTINGS.communityName);
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Gate Pass ${escapeHtml(formatCode(pass.code))} - ${escapeHtml(pass.visitorName)}</title>
+<style>
+  body { font-family: Georgia, serif; background: #f3ede1; color: #1e1915; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+  .slip { max-width: 420px; width: 100%; background: #fcf9f2; border: 2px solid #b08234; padding: 28px; box-shadow: 0 12px 30px rgba(30,25,21,0.14); }
+  .eyebrow { font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 0.16em; color: #855e1e; text-transform: uppercase; }
+  h1 { margin: 6px 0 18px; font-size: 24px; border-bottom: 1px solid rgba(116,92,58,0.3); padding-bottom: 12px; }
+  .code { text-align: center; background: #f2e8d5; border: 1px solid #b08234; padding: 16px; margin: 16px 0; font-family: 'Courier New', monospace; font-size: 32px; font-weight: bold; letter-spacing: 0.14em; }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dotted rgba(116,92,58,0.3); font-size: 14px; }
+  .foot { margin-top: 18px; font-size: 12px; font-style: italic; color: #5c5044; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="slip">
+    <div class="eyebrow">${community} &bull; One-Time Gate Pass</div>
+    <h1>Single-Entry Visitor Permit</h1>
+    <div class="code">${escapeHtml(formatCode(pass.code))}</div>
+    <div class="row"><span>Visitor Name</span><strong>${escapeHtml(pass.visitorName)}</strong></div>
+    <div class="row"><span>Telephone</span><strong>${escapeHtml(pass.visitorPhone)}</strong></div>
+    ${pass.hostUnit ? `<div class="row"><span>Destination</span><strong>${escapeHtml(pass.hostUnit)}</strong></div>` : ''}
+    <div class="row"><span>Pass Usage</span><strong>One-Time Entry Only</strong></div>
+    <p class="foot">Present your name and this 6-digit code to the Gatemen upon arrival.</p>
+  </div>
+</body>
+</html>`;
+
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gate-pass-${pass.code}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(`Saved gate slip gate-pass-${pass.code}.html`);
+  }
+
+  // =========================================================================
+  // Event Listeners
+  // =========================================================================
+
+  els.tabGatemen.addEventListener('click', () => switchTab('gatemen'));
+  els.tabAdmin.addEventListener('click', () => switchTab('admin'));
+  global.addEventListener('hashchange', syncTabFromHash);
+
+  // Admin Login & Logout
+  els.adminLoginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const enteredUser = els.adminUsernameInput.value.trim().toLowerCase();
+    const enteredPass = els.adminPasswordInput.value;
+    els.adminLoginError.textContent = '';
+
+    let matchedAdmin = null;
+    if (state.mode === 'server') {
+      try {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: enteredUser, password: enteredPass }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.ok && data.admin) matchedAdmin = data.admin;
+        }
+      } catch {
+        matchedAdmin = null;
+      }
+    } else {
+      const admins = Array.isArray(state.settings.admins)
+        ? state.settings.admins
+        : store.DEFAULT_ADMINS;
+      const found = admins.find(
+        (a) => a.username.toLowerCase() === enteredUser && a.password === enteredPass
+      );
+      if (found) matchedAdmin = { name: found.name, username: found.username };
+    }
+
+    if (matchedAdmin) {
+      els.adminPasswordInput.value = '';
+      setAuthSession(matchedAdmin);
+      audio.playTick(700);
+      showToast(`Welcome, ${matchedAdmin.name}. Admin Portal unlocked.`);
+    } else {
+      els.adminLoginError.textContent = 'Invalid username or password. Please try again.';
+      const card = els.adminLoginView.querySelector('.auth-card');
+      card.classList.remove('is-shaking');
+      void card.offsetWidth;
+      card.classList.add('is-shaking');
+      audio.playTick(240);
+    }
+  });
+
+  els.adminLogoutBtn.addEventListener('click', () => {
+    setAuthSession(null);
+    els.adminPasswordInput.value = '';
+    els.adminLoginError.textContent = '';
+    showToast('Admin Portal locked.');
+  });
+
+  // Admin Issue One-Time Pass Form
+  els.issuePassForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!state.currentAdmin) return;
+
+    const nameVal = els.visitorName.value.trim();
+    const rawPhoneVal = els.visitorPhone.value.trim();
+    const selectedCountry = getCountryByIso(state.selectedCountryIso);
+    const { formatted, localDigits } = formatInternationalPhone(selectedCountry, rawPhoneVal);
+    let hasError = false;
+
+    els.visitorNameError.textContent = '';
+    els.visitorPhoneError.textContent = '';
+    els.visitorName.classList.remove('is-invalid');
+    els.phoneInputGroup.classList.remove('is-invalid');
+
+    if (nameVal.length < 2) {
+      els.visitorNameError.textContent = "Please enter the visitor's full name.";
+      els.visitorName.classList.add('is-invalid');
+      hasError = true;
+    }
+
+    if (localDigits.length < 6) {
+      els.visitorPhoneError.textContent = 'Please enter a valid telephone number.';
+      els.phoneInputGroup.classList.add('is-invalid');
+      hasError = true;
+    }
+
+    if (hasError) return;
+
+    const created = await createPassRecord({
+      visitorName: nameVal,
+      visitorPhone: formatted,
+      countryIso: selectedCountry.iso,
+      dialCode: selectedCountry.dial,
+      hostUnit: els.hostUnit.value,
+      visitNote: els.visitNote.value,
+    });
+
+    state.activeTicketId = created.id;
+    renderAdminList();
+    renderGatemenStatsAndBadge();
+    renderVerifyResult();
+    renderGatemenLedger();
+    renderActiveTicket(created, true);
+
+    els.issuePassForm.reset();
+    mainCountryPicker.renderSelected();
+    showToast(`One-time code ${formatCode(created.code)} minted for ${created.visitorName}`);
+  });
+
+  // Inline Change Telephone Number on Issued Ticket
+  els.editTicketPhoneBtn.addEventListener('click', () => {
+    const pass = state.passes.find((p) => p.id === state.activeTicketId);
+    if (!pass || pass.status !== 'pending') return;
+    const { country, local } = extractLocalPhone(pass);
+    state.editCountryIso = country.iso;
+    editCountryPicker.renderSelected();
+    els.editPhoneInput.value = local;
+    els.ticketPhoneEditor.hidden = false;
+    els.editPhoneInput.focus();
+  });
+
+  els.cancelEditPhoneBtn.addEventListener('click', () => {
+    els.ticketPhoneEditor.hidden = true;
+    editCountryPicker.closeDropdown();
+  });
+
+  els.saveEditPhoneBtn.addEventListener('click', async () => {
+    const pass = state.passes.find((p) => p.id === state.activeTicketId);
+    if (!pass) return;
+    const country = getCountryByIso(state.editCountryIso);
+    const { formatted, localDigits } = formatInternationalPhone(country, els.editPhoneInput.value);
+    if (localDigits.length < 6) {
+      showToast('Please enter a valid telephone number.');
+      els.editPhoneInput.focus();
+      return;
+    }
+    await patchPassRecord(pass.id, {
+      visitorPhone: formatted,
+      countryIso: country.iso,
+      dialCode: country.dial,
+    });
+    els.ticketPhoneEditor.hidden = true;
+    showToast(`Updated telephone number to ${formatted}`);
+  });
+
+  els.copyTicketMsgBtn.addEventListener('click', () => {
+    const pass = state.passes.find((p) => p.id === state.activeTicketId);
+    if (!pass) return;
+    copyTextToClipboard(buildVisitorInviteMessage(pass)).then(() => {
+      showToast('Visitor pass message copied to clipboard.');
+    });
+  });
+
+  els.downloadTicketBtn.addEventListener('click', () => {
+    const pass = state.passes.find((p) => p.id === state.activeTicketId);
+    if (!pass) return;
+    downloadPassSlip(pass);
+  });
+
+  // Admin Archive Controls & Actions
+  els.adminSearchInput.addEventListener('input', () => {
+    state.adminSearch = els.adminSearchInput.value;
+    renderAdminList();
+  });
+
+  els.adminSortSelect.addEventListener('change', () => {
+    state.adminSort = els.adminSortSelect.value;
+    renderAdminList();
+  });
+
+  els.adminFilterPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      state.adminFilter = pill.dataset.filter || 'all';
+      els.adminFilterPills.forEach((p) => p.classList.toggle('is-active', p === pill));
+      renderAdminList();
+    });
+  });
+
+  els.adminDispatchList.addEventListener('click', (event) => {
+    if (!state.currentAdmin) return;
+    const btn = event.target.closest('button[data-action]');
+    if (!btn) return;
+    const { action, id } = btn.dataset;
+    const pass = state.passes.find((p) => p.id === id);
+    if (!pass) return;
+
+    if (action === 'view-ticket') {
+      state.activeTicketId = pass.id;
+      renderActiveTicket(pass, true);
+      global.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (action === 'copy-invite') {
+      copyTextToClipboard(buildVisitorInviteMessage(pass)).then(() => {
+        showToast(`Copied invite for ${pass.visitorName}`);
+      });
+    } else if (action === 'revoke') {
+      updatePassStatus(id, 'revoked');
+      showToast(`One-time pass ${formatCode(pass.code)} revoked.`);
+    } else if (action === 'delete') {
+      deletePassRecord(id);
+      showToast('Entry removed from ledger.');
+    }
+  });
+
+  // Gatemen Checkpoint Verifier
+  els.verifyNameInput.addEventListener('input', renderVerifyResult);
+  els.verifyCodeInput.addEventListener('input', () => {
+    const digits = cleanDigits(els.verifyCodeInput.value).slice(0, 6);
+    els.verifyCodeInput.value = digits.length > 3 ? `${digits.slice(0, 3)}-${digits.slice(3)}` : digits;
+    renderVerifyResult();
+  });
+
+  els.clearVerifyBtn.addEventListener('click', () => {
+    els.verifyNameInput.value = '';
+    els.verifyCodeInput.value = '';
+    renderVerifyResult();
+    els.verifyNameInput.focus();
+  });
+
+  els.verifyResultBox.addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-action="admit-from-verify"]');
+    if (!btn) return;
+    const { id } = btn.dataset;
+    const pass = state.passes.find((p) => p.id === id);
+    if (!pass || pass.status !== 'pending') return;
+    updatePassStatus(id, 'admitted');
+    showToast(`Admitted ${pass.visitorName} \u2014 One-time code ${formatCode(pass.code)} used`);
+  });
+
+  // Gatemen Ledger Controls & Actions
+  els.gatemenSearchInput.addEventListener('input', () => {
+    state.gatemenSearch = els.gatemenSearchInput.value;
+    renderGatemenLedger();
+  });
+
+  els.gatemenSortSelect.addEventListener('change', () => {
+    state.gatemenSort = els.gatemenSortSelect.value;
+    renderGatemenLedger();
+  });
+
+  els.gatemenFilterPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      state.gatemenFilter = pill.dataset.filter || 'all';
+      els.gatemenFilterPills.forEach((p) => p.classList.toggle('is-active', p === pill));
+      renderGatemenLedger();
+    });
+  });
+
+  els.gatemenLedgerList.addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-action="admit"]');
+    if (!btn) return;
+    const { id } = btn.dataset;
+    const pass = state.passes.find((p) => p.id === id);
+    if (!pass || pass.status !== 'pending') return;
+    updatePassStatus(id, 'admitted');
+    showToast(`Stamped USED & ADMITTED for ${pass.visitorName}`);
+  });
+
+  // Admin Settings Modal
+  function openSettingsModal() {
+    if (!state.currentAdmin) return;
+    els.settingCommunityName.value =
+      state.settings.communityName || store.DEFAULT_SETTINGS.communityName;
+    els.settingGateOfficer.value = state.settings.gateOfficer || store.DEFAULT_SETTINGS.gateOfficer;
+    els.settingAdminUsername.value = `${state.currentAdmin.name} (${state.currentAdmin.username})`;
+    els.settingAdminPassword.value = '';
+    els.settingsModal.hidden = false;
+  }
+
+  function closeSettingsModal() {
+    els.settingsModal.hidden = true;
+  }
+
+  els.settingsOpenBtn.addEventListener('click', openSettingsModal);
+  els.settingsCloseBtn.addEventListener('click', closeSettingsModal);
+  els.settingsCancelBtn.addEventListener('click', closeSettingsModal);
+  els.settingsModal.addEventListener('click', (event) => {
+    if (event.target === els.settingsModal) closeSettingsModal();
+  });
+
+  els.settingsForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!state.currentAdmin) return;
+
+    const communityName =
+      els.settingCommunityName.value.trim() || store.DEFAULT_SETTINGS.communityName;
+    const gateOfficer = els.settingGateOfficer.value.trim() || store.DEFAULT_SETTINGS.gateOfficer;
+    const newPassword = els.settingAdminPassword.value;
+
+    state.settings.communityName = communityName;
+    state.settings.gateOfficer = gateOfficer;
+
+    let passwordUpdate = null;
+    if (newPassword.trim().length > 0) {
+      const idx = (state.settings.admins || []).findIndex(
+        (a) => a.username === state.currentAdmin.username
+      );
+      if (idx !== -1) {
+        state.settings.admins[idx].password = newPassword;
+      }
+      passwordUpdate = { username: state.currentAdmin.username, newPassword };
+    }
+
+    await store.saveSettings(state.mode, state.settings, passwordUpdate);
+    applySettingsToUI();
+    closeSettingsModal();
+    showToast('Admin settings updated.');
+  });
+
+  els.clearAllPassesBtn.addEventListener('click', async () => {
+    if (!state.currentAdmin) return;
+    await replaceAllPasses([]);
+    state.activeTicketId = null;
+    renderAll();
+    closeSettingsModal();
+    showToast('All entries cleared from the registry.');
+  });
+
+  // Admin Sample Seeder, Export & Import
+  els.seedDemoBtn.addEventListener('click', async () => {
+    if (!state.currentAdmin) return;
+    const now = Date.now();
+    const samplePasses = [
+      {
+        id: generateId(),
+        serial: 'UC-1024',
+        code: '482915',
+        visitorName: 'Eleanor Vance',
+        visitorPhone: '+234 803 412 8821',
+        countryIso: 'NG',
+        dialCode: '+234',
+        hostUnit: 'Block A, Unit 2',
+        visitNote: 'Family guest',
+        issuedBy: 'Mr. Akpama',
+        status: 'pending',
+        createdAt: new Date(now - 25 * 60 * 1000).toISOString(),
+        admittedAt: null,
+        revokedAt: null,
+        verifiedBy: null,
+      },
+      {
+        id: generateId(),
+        serial: 'UC-1025',
+        code: '739204',
+        visitorName: 'Julian Mercer',
+        visitorPhone: '+1 416 555 0192',
+        countryIso: 'CA',
+        dialCode: '+1',
+        hostUnit: 'Courtyard Villa 7',
+        visitNote: 'Technician',
+        issuedBy: 'Mr. Jones',
+        status: 'admitted',
+        createdAt: new Date(now - 95 * 60 * 1000).toISOString(),
+        admittedAt: new Date(now - 42 * 60 * 1000).toISOString(),
+        revokedAt: null,
+        verifiedBy: state.settings.gateOfficer,
+      },
+    ];
+
+    const merged = [...samplePasses, ...state.passes];
+    await replaceAllPasses(merged);
+    state.activeTicketId = samplePasses[0].id;
+    renderAll();
+    showToast('Loaded sample one-time visitor entries.');
+  });
+
+  els.exportLedgerBtn.addEventListener('click', () => {
+    if (!state.currentAdmin) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      communityName: state.settings.communityName,
+      passes: state.passes,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `unity-cluster-ledger-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Exported ledger JSON backup.');
+  });
+
+  els.importLedgerBtn.addEventListener('click', () => {
+    if (!state.currentAdmin) return;
+    els.importFileInput.click();
+  });
+
+  els.importFileInput.addEventListener('change', (event) => {
+    if (!state.currentAdmin) return;
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const passes = Array.isArray(parsed) ? parsed : parsed.passes;
+        if (!Array.isArray(passes)) {
+          showToast('Invalid ledger file format.');
+          return;
+        }
+        await replaceAllPasses(passes);
+        showToast(`Imported ${passes.length} gatehouse entries.`);
+      } catch {
+        showToast('Could not parse JSON ledger file.');
+      } finally {
+        els.importFileInput.value = '';
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // =========================================================================
+  // Offline PWA Registration & Install Prompt
+  // =========================================================================
+
+  let deferredInstallPrompt = null;
+  const installPwaBtn = document.getElementById('installPwaBtn');
+
+  global.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installPwaBtn) installPwaBtn.hidden = false;
+  });
+
+  if (installPwaBtn) {
+    installPwaBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installPwaBtn.hidden = true;
+    });
+  }
+
+  if (
+    'serviceWorker' in navigator &&
+    (global.location.protocol === 'https:' ||
+      global.location.hostname === 'localhost' ||
+      global.location.hostname === '127.0.0.1')
+  ) {
+    global.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // =========================================================================
+  // Initialization
+  // =========================================================================
+
+  syncTabFromHash();
+  initPersistence();
+})(window);
+
+  </script>
+</body>
+
+</html>
