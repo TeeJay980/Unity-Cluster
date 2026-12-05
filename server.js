@@ -286,6 +286,62 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (pathname === '/api/passes' && req.method === 'PATCH') {
+    try {
+      const body = await readJsonBody(req);
+      const id = body && body.id;
+      const patch = (body && body.patch) || body || {};
+      if (!id) return sendJson(res, 400, { error: 'Pass id is required' });
+
+      const passes = readPasses();
+      const idx = passes.findIndex((p) => p.id === id);
+      if (idx === -1) {
+        if (body.fallbackPass && body.fallbackPass.id === id) {
+          const merged = { ...body.fallbackPass, ...patch };
+          passes.unshift(merged);
+          writePasses(passes);
+          return sendJson(res, 200, { updated: merged, passes });
+        }
+        return sendJson(res, 404, { error: 'Pass not found' });
+      }
+
+      const current = passes[idx];
+      if (patch.status === 'admitted') {
+        if (current.status === 'admitted') {
+          return sendJson(res, 409, {
+            error: 'This one-time code has already been admitted.',
+            alreadyAdmitted: true,
+            pass: current,
+            passes,
+          });
+        }
+        if (current.status === 'revoked') {
+          return sendJson(res, 409, {
+            error: 'This pass has been revoked and cannot be admitted.',
+            revoked: true,
+            pass: current,
+            passes,
+          });
+        }
+      }
+
+      passes[idx] = { ...current, ...patch };
+      writePasses(passes);
+      return sendJson(res, 200, { updated: passes[idx], passes });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (pathname === '/api/passes' && req.method === 'DELETE') {
+    const id = reqUrl.searchParams.get('id');
+    if (!id) return sendJson(res, 400, { error: 'Pass id is required' });
+    const passes = readPasses();
+    const next = passes.filter((p) => p.id !== id);
+    writePasses(next);
+    return sendJson(res, 200, { passes: next });
+  }
+
   if (pathname === '/api/passes/import' && req.method === 'POST') {
     try {
       const body = await readJsonBody(req);

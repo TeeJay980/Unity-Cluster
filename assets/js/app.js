@@ -475,41 +475,52 @@
     return pass;
   }
 
+  function getPassStatus(pass) {
+    return pass && pass.status ? String(pass.status).trim().toLowerCase() : 'pending';
+  }
+
   async function patchPassRecord(id, patch) {
+    const localIdx = state.passes.findIndex((p) => p.id === id);
+    const localPass = localIdx !== -1 ? state.passes[localIdx] : null;
+
     if (state.mode === 'server') {
-      const res = await fetch(`/api/passes/${encodeURIComponent(id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && Array.isArray(data.passes)) {
-        applyIncomingPasses(data.passes, false);
-        return true;
-      }
-      if (res.status === 409) {
-        state.justAdmittedId = null;
-        if (Array.isArray(data.passes)) {
+      try {
+        const res = await fetch('/api/passes', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, patch, fallbackPass: localPass }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && Array.isArray(data.passes)) {
           applyIncomingPasses(data.passes, false);
+          store.saveLocalPasses(state.passes, true);
+          return true;
         }
-        audio.playTick(240);
-        showToast(data.error || 'Access already granted — repeated entry blocked.');
-        return false;
+        if (res.status === 409) {
+          state.justAdmittedId = null;
+          if (Array.isArray(data.passes)) {
+            applyIncomingPasses(data.passes, false);
+          }
+          audio.playTick(240);
+          showToast(data.error || 'Access already granted — repeated entry blocked.');
+          return false;
+        }
+      } catch {
+        // Fall through to local update if network request fails
       }
     }
 
-    const idx = state.passes.findIndex((p) => p.id === id);
-    if (idx !== -1) {
-      if (patch.status === 'admitted' && state.passes[idx].status !== 'pending') {
+    if (localIdx !== -1) {
+      if (patch.status === 'admitted' && getPassStatus(state.passes[localIdx]) !== 'pending') {
         state.justAdmittedId = null;
         audio.playTick(240);
         showToast('Access already granted — repeated entry blocked.');
         renderAll();
         return false;
       }
-      state.passes[idx] = { ...state.passes[idx], ...patch };
+      state.passes[localIdx] = { ...state.passes[localIdx], ...patch };
       lastPassesSnapshot = JSON.stringify(state.passes);
-      store.saveLocalPasses(state.passes);
+      store.saveLocalPasses(state.passes, true);
       renderAll();
       return true;
     }
@@ -541,11 +552,16 @@
 
   async function deletePassRecord(id) {
     if (state.mode === 'server') {
-      const res = await fetch(`/api/passes/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (res.ok) {
-        const data = await res.json();
-        applyIncomingPasses(data.passes);
-        return;
+      try {
+        const res = await fetch(`/api/passes?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (res.ok) {
+          const data = await res.json();
+          applyIncomingPasses(data.passes, false);
+          store.saveLocalPasses(state.passes, true);
+          return;
+        }
+      } catch {
+        // Fall through to local delete
       }
     }
 
@@ -1428,11 +1444,15 @@
     if (!btn) return;
     const { id } = btn.dataset;
     const pass = state.passes.find((p) => p.id === id);
-    if (!pass || pass.status !== 'pending') return;
+    if (!pass || getPassStatus(pass) !== 'pending') return;
     btn.disabled = true;
-    const ok = await updatePassStatus(id, 'admitted');
-    if (ok) {
-      showToast(`Accepted ${pass.visitorName} \u2014 Code ${formatCode(pass.code)} tagged as Accepted`);
+    try {
+      const ok = await updatePassStatus(id, 'admitted');
+      if (ok) {
+        showToast(`Accepted ${pass.visitorName} \u2014 Code ${formatCode(pass.code)} tagged as Accepted`);
+      }
+    } finally {
+      if (btn.isConnected) btn.disabled = false;
     }
   });
 
@@ -1460,11 +1480,15 @@
     if (!btn) return;
     const { id } = btn.dataset;
     const pass = state.passes.find((p) => p.id === id);
-    if (!pass || pass.status !== 'pending') return;
+    if (!pass || getPassStatus(pass) !== 'pending') return;
     btn.disabled = true;
-    const ok = await updatePassStatus(id, 'admitted');
-    if (ok) {
-      showToast(`Tagged ACCEPTED for ${pass.visitorName}`);
+    try {
+      const ok = await updatePassStatus(id, 'admitted');
+      if (ok) {
+        showToast(`Tagged ACCEPTED for ${pass.visitorName}`);
+      }
+    } finally {
+      if (btn.isConnected) btn.disabled = false;
     }
   });
 
