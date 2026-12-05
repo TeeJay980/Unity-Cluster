@@ -306,24 +306,53 @@
     renderAdminAuthState();
   }
 
+  let lastPassesSnapshot = '';
+  let pollTimerId = null;
+
+  function applyIncomingPasses(nextPasses) {
+    const serialized = JSON.stringify(nextPasses);
+    if (serialized === lastPassesSnapshot) return;
+    lastPassesSnapshot = serialized;
+    state.passes = nextPasses;
+    renderAll();
+  }
+
   async function initPersistence() {
     state.settings = store.loadSettings();
     state.currentAdmin = store.loadAuthSession();
     applySettingsToUI();
     renderAdminAuthState();
 
-    const serverUp = await store.detectServerMode();
-    if (serverUp) {
+    const serverInfo = await store.detectServerMode();
+    if (serverInfo && serverInfo.ok) {
       state.mode = 'server';
       await fetchServerSettings();
       await fetchServerPasses();
-      connectServerEvents();
+      if (serverInfo.sse) {
+        connectServerEvents();
+      }
+      startLivePolling();
       return;
     }
 
     state.mode = 'local';
-    state.passes = store.loadLocalPasses();
-    renderAll();
+    applyIncomingPasses(store.loadLocalPasses());
+  }
+
+  function startLivePolling() {
+    if (pollTimerId) clearInterval(pollTimerId);
+    pollTimerId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchServerPasses();
+      }
+    }, 2500);
+
+    global.addEventListener('focus', fetchServerPasses);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        fetchServerPasses();
+      }
+    });
   }
 
   async function fetchServerSettings() {
@@ -347,8 +376,7 @@
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.passes)) {
-          state.passes = data.passes;
-          renderAll();
+          applyIncomingPasses(data.passes);
         }
       }
     } catch {
@@ -363,8 +391,7 @@
       try {
         const payload = JSON.parse(event.data);
         if (payload && Array.isArray(payload.passes)) {
-          state.passes = payload.passes;
-          renderAll();
+          applyIncomingPasses(payload.passes);
         }
       } catch {
         // ignore
@@ -400,11 +427,13 @@
       if (res.ok) {
         const data = await res.json();
         state.passes = data.passes;
+        lastPassesSnapshot = JSON.stringify(state.passes);
         return data.created || pass;
       }
     }
 
     state.passes.unshift(pass);
+    lastPassesSnapshot = JSON.stringify(state.passes);
     store.saveLocalPasses(state.passes);
     return pass;
   }
@@ -418,8 +447,7 @@
       });
       if (res.ok) {
         const data = await res.json();
-        state.passes = data.passes;
-        renderAll();
+        applyIncomingPasses(data.passes);
         return;
       }
     }
@@ -427,6 +455,7 @@
     const idx = state.passes.findIndex((p) => p.id === id);
     if (idx !== -1) {
       state.passes[idx] = { ...state.passes[idx], ...patch };
+      lastPassesSnapshot = JSON.stringify(state.passes);
       store.saveLocalPasses(state.passes);
       renderAll();
     }
@@ -454,14 +483,14 @@
       const res = await fetch(`/api/passes/${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (res.ok) {
         const data = await res.json();
-        state.passes = data.passes;
-        renderAll();
+        applyIncomingPasses(data.passes);
         return;
       }
     }
 
     state.passes = state.passes.filter((p) => p.id !== id);
     if (state.activeTicketId === id) state.activeTicketId = null;
+    lastPassesSnapshot = JSON.stringify(state.passes);
     store.saveLocalPasses(state.passes);
     renderAll();
   }
@@ -478,6 +507,7 @@
     }
 
     state.passes = newPasses;
+    lastPassesSnapshot = JSON.stringify(state.passes);
     store.saveLocalPasses(state.passes);
     renderAll();
   }
@@ -485,8 +515,7 @@
   store.subscribeExternalUpdates(
     () => {
       if (state.mode === 'local') {
-        state.passes = store.loadLocalPasses();
-        renderAll();
+        applyIncomingPasses(store.loadLocalPasses());
       }
     },
     () => {

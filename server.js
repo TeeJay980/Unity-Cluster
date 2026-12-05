@@ -182,7 +182,7 @@ const server = http.createServer(async (req, res) => {
   const pathname = reqUrl.pathname;
 
   if (pathname === '/api/health' && req.method === 'GET') {
-    return sendJson(res, 200, { ok: true, mode: 'server' });
+    return sendJson(res, 200, { ok: true, mode: 'server', persistent: true, sse: true });
   }
 
   if (pathname === '/api/auth' && req.method === 'POST') {

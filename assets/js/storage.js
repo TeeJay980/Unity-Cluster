@@ -123,17 +123,17 @@
 
   async function detectServerMode() {
     const isHttp = global.location.protocol === 'http:' || global.location.protocol === 'https:';
-    if (!isHttp) return false;
+    if (!isHttp) return null;
     try {
       const res = await fetch('/api/health', { cache: 'no-store' });
       if (res.ok) {
         const info = await res.json();
-        return Boolean(info && info.ok);
+        if (info && info.ok) return info;
       }
     } catch {
       // ignore
     }
-    return false;
+    return null;
   }
 
   function subscribeExternalUpdates(onPassesChanged, onSettingsChanged) {
