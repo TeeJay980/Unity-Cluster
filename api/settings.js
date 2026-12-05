@@ -21,6 +21,6 @@ module.exports = async (req, res) => {
     }
     return sendJson(res, 405, { error: 'Method not allowed' });
   } catch (err) {
-    return sendJson(res, 400, { error: err.message });
+    return sendJson(res, err.statusCode || 400, { error: err.message });
   }
 };

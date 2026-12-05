@@ -51,7 +51,7 @@
     };
   }
 
-  async function saveSettings(mode, settings, passwordUpdate = null) {
+  async function saveSettings(mode, settings, accountUpdate = null) {
     try {
       localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
     } catch {
@@ -59,18 +59,18 @@
     }
 
     if (mode === 'server') {
-      try {
-        await fetch('/api/settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            communityName: settings.communityName,
-            gateOfficer: settings.gateOfficer,
-            passwordUpdate,
-          }),
-        });
-      } catch {
-        // ignore
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          communityName: settings.communityName,
+          gateOfficer: settings.gateOfficer,
+          accountUpdate,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Could not update settings');
       }
     }
   }

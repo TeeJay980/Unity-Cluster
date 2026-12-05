@@ -91,7 +91,29 @@ function writeSettings(next) {
   const current = readSettings();
   const admins = (current.admins || DEFAULT_ADMINS).map((a) => ({ ...a }));
 
-  if (next.passwordUpdate && next.passwordUpdate.username && next.passwordUpdate.newPassword) {
+  const upd = (next && next.accountUpdate) || null;
+  if (upd && upd.currentUsername) {
+    const idx = admins.findIndex(
+      (a) => a.username.toLowerCase() === String(upd.currentUsername).toLowerCase()
+    );
+    if (idx !== -1) {
+      if (upd.newUsername && String(upd.newUsername).trim().length >= 2) {
+        const desired = String(upd.newUsername).trim();
+        const conflict = admins.some(
+          (a, i) => i !== idx && a.username.toLowerCase() === desired.toLowerCase()
+        );
+        if (conflict) {
+          const err = new Error('That username is already used by another Admin.');
+          err.statusCode = 409;
+          throw err;
+        }
+        admins[idx].username = desired;
+      }
+      if (upd.newPassword && String(upd.newPassword).trim().length > 0) {
+        admins[idx].password = String(upd.newPassword);
+      }
+    }
+  } else if (next.passwordUpdate && next.passwordUpdate.username && next.passwordUpdate.newPassword) {
     const idx = admins.findIndex(
       (a) => a.username.toLowerCase() === String(next.passwordUpdate.username).toLowerCase()
     );
@@ -213,7 +235,7 @@ const server = http.createServer(async (req, res) => {
       const saved = writeSettings(body || {});
       return sendJson(res, 200, { settings: sanitizePublicSettings(saved) });
     } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+      return sendJson(res, err.statusCode || 400, { error: err.message });
     }
   }
 

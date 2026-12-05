@@ -1459,7 +1459,7 @@
     els.settingCommunityName.value =
       state.settings.communityName || store.DEFAULT_SETTINGS.communityName;
     els.settingGateOfficer.value = state.settings.gateOfficer || store.DEFAULT_SETTINGS.gateOfficer;
-    els.settingAdminUsername.value = `${state.currentAdmin.name} (${state.currentAdmin.username})`;
+    els.settingAdminUsername.value = state.currentAdmin.username;
     els.settingAdminPassword.value = '';
     els.settingsModal.hidden = false;
   }
@@ -1482,26 +1482,68 @@
     const communityName =
       els.settingCommunityName.value.trim() || store.DEFAULT_SETTINGS.communityName;
     const gateOfficer = els.settingGateOfficer.value.trim() || store.DEFAULT_SETTINGS.gateOfficer;
+    const currentUsername = state.currentAdmin.username;
+    const newUsername = els.settingAdminUsername.value.trim();
     const newPassword = els.settingAdminPassword.value;
 
-    state.settings.communityName = communityName;
-    state.settings.gateOfficer = gateOfficer;
-
-    let passwordUpdate = null;
-    if (newPassword.trim().length > 0) {
-      const idx = (state.settings.admins || []).findIndex(
-        (a) => a.username === state.currentAdmin.username
-      );
-      if (idx !== -1) {
-        state.settings.admins[idx].password = newPassword;
-      }
-      passwordUpdate = { username: state.currentAdmin.username, newPassword };
+    if (newUsername.length < 2) {
+      showToast('Username must be at least 2 characters.');
+      els.settingAdminUsername.focus();
+      return;
     }
 
-    await store.saveSettings(state.mode, state.settings, passwordUpdate);
-    applySettingsToUI();
-    closeSettingsModal();
-    showToast('Admin settings updated.');
+    const admins = state.settings.admins || [];
+    const currentIdx = admins.findIndex(
+      (a) => a.username.toLowerCase() === currentUsername.toLowerCase()
+    );
+    const conflict = admins.some(
+      (a, i) => i !== currentIdx && a.username.toLowerCase() === newUsername.toLowerCase()
+    );
+    if (conflict) {
+      showToast('That username is already used by another Admin.');
+      els.settingAdminUsername.focus();
+      return;
+    }
+
+    const nextSettings = {
+      ...state.settings,
+      communityName,
+      gateOfficer,
+      admins: admins.map((a) => ({ ...a })),
+    };
+
+    const usernameChanged = newUsername.toLowerCase() !== currentUsername.toLowerCase() || newUsername !== currentUsername;
+    const passwordChanged = newPassword.trim().length > 0;
+
+    if (currentIdx !== -1) {
+      nextSettings.admins[currentIdx].username = newUsername;
+      if (passwordChanged) {
+        nextSettings.admins[currentIdx].password = newPassword;
+      }
+    }
+
+    const accountUpdate =
+      usernameChanged || passwordChanged
+        ? {
+            currentUsername,
+            newUsername,
+            newPassword: passwordChanged ? newPassword : '',
+          }
+        : null;
+
+    try {
+      await store.saveSettings(state.mode, nextSettings, accountUpdate);
+      state.settings = nextSettings;
+      if (usernameChanged) {
+        state.currentAdmin = { ...state.currentAdmin, username: newUsername };
+        store.saveAuthSession(state.currentAdmin);
+      }
+      applySettingsToUI();
+      closeSettingsModal();
+      showToast('Admin settings updated.');
+    } catch (err) {
+      showToast(err.message || 'Could not update settings.');
+    }
   });
 
   els.clearAllPassesBtn.addEventListener('click', async () => {
