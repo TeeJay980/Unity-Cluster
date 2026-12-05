@@ -5,8 +5,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#1e1915" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Unity Cluster" />
   <title>Unity Cluster — Gatehouse &amp; Visitor Access</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/crest.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/img/icon-180.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -489,6 +494,10 @@
                         <dt>Usage</dt>
                         <dd>Single Entry (One-Time Only)</dd>
                       </div>
+                      <div class="meta-row">
+                        <dt>Pass Status</dt>
+                        <dd id="ticketStatusValue">—</dd>
+                      </div>
                     </dl>
 
                     <div class="ticket-send-section">
@@ -594,7 +603,7 @@
             id="downloadWebsiteLink"
             class="footer-download-link"
           >Download Offline Website</a>
-          <button type="button" id="installPwaBtn" class="footer-download-link" hidden>Install App</button>
+          <button type="button" id="installPwaBtn" class="footer-download-link">Install App (iOS / Android)</button>
         </div>
         <p class="footer-note footer-credit">
           Created by Antigravity and Terrence at
@@ -660,6 +669,23 @@
           <button type="submit" class="btn-brass">Save Settings</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Install App Guide Modal (iOS / Android / Browser Menu) -->
+  <div class="modal-backdrop" id="installGuideModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
+      <div class="modal-header">
+        <div>
+          <span class="section-folio">Mobile &amp; Desktop App</span>
+          <h3 id="installGuideTitle">Install Unity Cluster App</h3>
+        </div>
+        <button type="button" class="modal-close" id="installGuideCloseBtn" aria-label="Close install guide">&times;</button>
+      </div>
+      <div class="install-guide-body" id="installGuideBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-brass" id="installGuideDoneBtn">Got It</button>
+      </div>
     </div>
   </div>
 

@@ -26,6 +26,7 @@ const jsBundle = jsOrder
 // Remove manifest & external icon links in the standalone offline copy
 html = html.replace(/\s*<link[^>]*rel=["']manifest["'][^>]*>\s*/gi, '\n');
 html = html.replace(/\s*<link[^>]*rel=["']icon["'][^>]*>\s*/gi, '\n');
+html = html.replace(/\s*<link[^>]*rel=["']apple-touch-icon["'][^>]*>\s*/gi, '\n');
 
 // Inline CSS
 html = html.replace(
@@ -39,11 +40,12 @@ html = html.replace(
   `\n  <script>\n${jsBundle}\n  </script>`
 );
 
-// Replace offline download link inside the already-offline copy with a clean note
+// Replace offline download & install controls inside the already-offline copy with a clean badge
 html = html.replace(
   /<a[^>]*id=["']downloadWebsiteLink["'][^>]*>.*?<\/a>/is,
   '<span class="footer-offline-badge">Offline Edition</span>'
 );
+html = html.replace(/\s*<button[^>]*id=["']installPwaBtn["'][^>]*>.*?<\/button>/is, '');
 
 fs.writeFileSync(outPath, html, 'utf8');
 console.log(`Built standalone file: ${path.basename(outPath)} (${Buffer.byteLength(html, 'utf8')} bytes)`);

@@ -1854,6 +1854,25 @@ body {
   border-radius: 2px;
 }
 
+.install-guide-body {
+  padding: 16px 0 8px;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.install-steps {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.install-steps li strong {
+  color: var(--brass-dark);
+}
+
 .footer-links {
   display: flex;
   align-items: center;

@@ -116,6 +116,7 @@
     saveEditPhoneBtn: document.getElementById('saveEditPhoneBtn'),
     ticketHostUnit: document.getElementById('ticketHostUnit'),
     ticketUnitRow: document.getElementById('ticketUnitRow'),
+    ticketStatusValue: document.getElementById('ticketStatusValue'),
     sendSmsBtn: document.getElementById('sendSmsBtn'),
     sendWhatsappBtn: document.getElementById('sendWhatsappBtn'),
     copyTicketMsgBtn: document.getElementById('copyTicketMsgBtn'),
@@ -144,6 +145,11 @@
     settingsCloseBtn: document.getElementById('settingsCloseBtn'),
     settingsCancelBtn: document.getElementById('settingsCancelBtn'),
     clearAllPassesBtn: document.getElementById('clearAllPassesBtn'),
+
+    installGuideModal: document.getElementById('installGuideModal'),
+    installGuideBody: document.getElementById('installGuideBody'),
+    installGuideCloseBtn: document.getElementById('installGuideCloseBtn'),
+    installGuideDoneBtn: document.getElementById('installGuideDoneBtn'),
 
     toastRegion: document.getElementById('toastRegion'),
   };
@@ -309,9 +315,25 @@
   let lastPassesSnapshot = '';
   let pollTimerId = null;
 
-  function applyIncomingPasses(nextPasses) {
+  function applyIncomingPasses(nextPasses, notifyExternalAdmit = false) {
     const serialized = JSON.stringify(nextPasses);
     if (serialized === lastPassesSnapshot) return;
+
+    if (notifyExternalAdmit && lastPassesSnapshot) {
+      const prevById = new Map(state.passes.map((p) => [p.id, p]));
+      nextPasses.forEach((p) => {
+        const prev = prevById.get(p.id);
+        if (
+          prev &&
+          prev.status === 'pending' &&
+          p.status === 'admitted' &&
+          p.id !== state.justAdmittedId
+        ) {
+          showToast(`Access Granted: ${p.visitorName} (${formatCode(p.code)}) admitted at gate.`);
+        }
+      });
+    }
+
     lastPassesSnapshot = serialized;
     state.passes = nextPasses;
     renderAll();
@@ -336,7 +358,7 @@
     }
 
     state.mode = 'local';
-    applyIncomingPasses(store.loadLocalPasses());
+    applyIncomingPasses(store.loadLocalPasses(), false);
   }
 
   function startLivePolling() {
@@ -345,7 +367,7 @@
       if (document.visibilityState === 'visible') {
         fetchServerPasses();
       }
-    }, 2500);
+    }, 2000);
 
     global.addEventListener('focus', fetchServerPasses);
     document.addEventListener('visibilitychange', () => {
@@ -376,7 +398,7 @@
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.passes)) {
-          applyIncomingPasses(data.passes);
+          applyIncomingPasses(data.passes, true);
         }
       }
     } catch {
@@ -445,20 +467,38 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(patch),
       });
-      if (res.ok) {
-        const data = await res.json();
-        applyIncomingPasses(data.passes);
-        return;
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.passes)) {
+        applyIncomingPasses(data.passes, false);
+        return true;
+      }
+      if (res.status === 409) {
+        state.justAdmittedId = null;
+        if (Array.isArray(data.passes)) {
+          applyIncomingPasses(data.passes, false);
+        }
+        audio.playTick(240);
+        showToast(data.error || 'Access already granted — repeated entry blocked.');
+        return false;
       }
     }
 
     const idx = state.passes.findIndex((p) => p.id === id);
     if (idx !== -1) {
+      if (patch.status === 'admitted' && state.passes[idx].status !== 'pending') {
+        state.justAdmittedId = null;
+        audio.playTick(240);
+        showToast('Access already granted — repeated entry blocked.');
+        renderAll();
+        return false;
+      }
       state.passes[idx] = { ...state.passes[idx], ...patch };
       lastPassesSnapshot = JSON.stringify(state.passes);
       store.saveLocalPasses(state.passes);
       renderAll();
+      return true;
     }
+    return false;
   }
 
   async function updatePassStatus(id, nextStatus) {
@@ -469,13 +509,19 @@
       patch.admittedAt = nowIso;
       patch.verifiedBy = state.settings.gateOfficer || 'Gatemen Desk';
       state.justAdmittedId = id;
-      audio.playStamp();
     } else if (nextStatus === 'revoked') {
       patch.revokedAt = nowIso;
-      audio.playTick(300);
     }
 
-    await patchPassRecord(id, patch);
+    const ok = await patchPassRecord(id, patch);
+    if (!ok) return false;
+
+    if (nextStatus === 'admitted') {
+      audio.playStamp();
+    } else if (nextStatus === 'revoked') {
+      audio.playTick(300);
+    }
+    return true;
   }
 
   async function deletePassRecord(id) {
@@ -782,6 +828,14 @@
       els.ticketHostUnit.textContent = pass.hostUnit;
     } else {
       els.ticketUnitRow.hidden = true;
+    }
+
+    if (els.ticketStatusValue) {
+      const timeSuffix =
+        pass.status === 'admitted' && pass.admittedAt
+          ? ` <span class="cell-sub">(${escapeHtml(formatDateTime(pass.admittedAt))})</span>`
+          : '';
+      els.ticketStatusValue.innerHTML = `${renderStatusBadge(pass)}${timeSuffix}`;
     }
 
     if (animateDigits) {
@@ -1354,14 +1408,17 @@
     els.verifyNameInput.focus();
   });
 
-  els.verifyResultBox.addEventListener('click', (event) => {
+  els.verifyResultBox.addEventListener('click', async (event) => {
     const btn = event.target.closest('button[data-action="admit-from-verify"]');
     if (!btn) return;
     const { id } = btn.dataset;
     const pass = state.passes.find((p) => p.id === id);
     if (!pass || pass.status !== 'pending') return;
-    updatePassStatus(id, 'admitted');
-    showToast(`Admitted ${pass.visitorName} \u2014 One-time code ${formatCode(pass.code)} used`);
+    btn.disabled = true;
+    const ok = await updatePassStatus(id, 'admitted');
+    if (ok) {
+      showToast(`Admitted ${pass.visitorName} \u2014 One-time code ${formatCode(pass.code)} used`);
+    }
   });
 
   // Gatemen Ledger Controls & Actions
@@ -1383,14 +1440,17 @@
     });
   });
 
-  els.gatemenLedgerList.addEventListener('click', (event) => {
+  els.gatemenLedgerList.addEventListener('click', async (event) => {
     const btn = event.target.closest('button[data-action="admit"]');
     if (!btn) return;
     const { id } = btn.dataset;
     const pass = state.passes.find((p) => p.id === id);
     if (!pass || pass.status !== 'pending') return;
-    updatePassStatus(id, 'admitted');
-    showToast(`Stamped USED & ADMITTED for ${pass.visitorName}`);
+    btn.disabled = true;
+    const ok = await updatePassStatus(id, 'admitted');
+    if (ok) {
+      showToast(`Stamped USED & ADMITTED for ${pass.visitorName}`);
+    }
   });
 
   // Admin Settings Modal
@@ -1550,25 +1610,91 @@
   });
 
   // =========================================================================
-  // Offline PWA Registration & Install Prompt
+  // Offline PWA Registration & Cross-Platform Install (iOS + Android + Desktop)
   // =========================================================================
 
   let deferredInstallPrompt = null;
   const installPwaBtn = document.getElementById('installPwaBtn');
 
+  function isRunningStandalone() {
+    return (
+      (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) ||
+      Boolean(global.navigator && global.navigator.standalone)
+    );
+  }
+
+  function isIosDevice() {
+    const ua = (global.navigator && global.navigator.userAgent) || '';
+    const isAppleMobile = /iPad|iPhone|iPod/.test(ua);
+    const isIpadOs =
+      global.navigator && global.navigator.platform === 'MacIntel' && global.navigator.maxTouchPoints > 1;
+    return isAppleMobile || isIpadOs;
+  }
+
+  function openInstallGuideModal() {
+    if (!els.installGuideModal || !els.installGuideBody) return;
+    if (isIosDevice()) {
+      els.installGuideBody.innerHTML = `
+        <p>Install <strong>Unity Cluster</strong> onto your iPhone or iPad Home Screen so it opens like a native app:</p>
+        <ol class="install-steps">
+          <li>Open this page in <strong>Safari</strong> (or tap the <strong>Share</strong> icon <strong>&#x21EA;</strong> in your browser toolbar).</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top-right corner — the Unity Cluster crest icon will appear on your Home Screen.</li>
+        </ol>
+      `;
+    } else {
+      els.installGuideBody.innerHTML = `
+        <p>Install <strong>Unity Cluster</strong> on your Android phone or Desktop so it appears as a standalone app:</p>
+        <ol class="install-steps">
+          <li>Open this page in <strong>Chrome</strong> or <strong>Edge</strong> over its live website link.</li>
+          <li>Tap your browser's menu (<strong>&#8942;</strong>) and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+          <li>Alternatively, use <strong>Download Offline Website</strong> in the footer to save a single HTML copy for offline desktop or Android use.</li>
+        </ol>
+      `;
+    }
+    els.installGuideModal.hidden = false;
+  }
+
+  function closeInstallGuideModal() {
+    if (els.installGuideModal) els.installGuideModal.hidden = true;
+  }
+
+  if (els.installGuideCloseBtn) {
+    els.installGuideCloseBtn.addEventListener('click', closeInstallGuideModal);
+  }
+  if (els.installGuideDoneBtn) {
+    els.installGuideDoneBtn.addEventListener('click', closeInstallGuideModal);
+  }
+  if (els.installGuideModal) {
+    els.installGuideModal.addEventListener('click', (event) => {
+      if (event.target === els.installGuideModal) closeInstallGuideModal();
+    });
+  }
+
+  if (installPwaBtn && isRunningStandalone()) {
+    installPwaBtn.hidden = true;
+  }
+
   global.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredInstallPrompt = event;
-    if (installPwaBtn) installPwaBtn.hidden = false;
+    if (installPwaBtn && !isRunningStandalone()) {
+      installPwaBtn.hidden = false;
+    }
   });
 
   if (installPwaBtn) {
     installPwaBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      installPwaBtn.hidden = true;
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          installPwaBtn.hidden = true;
+        }
+        return;
+      }
+      openInstallGuideModal();
     });
   }
 

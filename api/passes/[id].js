@@ -14,7 +14,28 @@ module.exports = async (req, res) => {
     if (req.method === 'PATCH') {
       if (idx === -1) return sendJson(res, 404, { error: 'Pass not found' });
       const patch = await parseJsonBody(req);
-      passes[idx] = { ...passes[idx], ...patch };
+      const current = passes[idx];
+
+      if (patch.status === 'admitted') {
+        if (current.status === 'admitted') {
+          return sendJson(res, 409, {
+            error: 'This one-time code has already been admitted.',
+            alreadyAdmitted: true,
+            pass: current,
+            passes,
+          });
+        }
+        if (current.status === 'revoked') {
+          return sendJson(res, 409, {
+            error: 'This pass has been revoked and cannot be admitted.',
+            revoked: true,
+            pass: current,
+            passes,
+          });
+        }
+      }
+
+      passes[idx] = { ...current, ...patch };
       await writePasses(passes);
       return sendJson(res, 200, { updated: passes[idx], passes });
     }

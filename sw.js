@@ -1,9 +1,12 @@
-const CACHE_NAME = 'unity-cluster-v1';
+const CACHE_NAME = 'unity-cluster-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './assets/img/crest.svg',
+  './assets/img/icon-180.png',
+  './assets/img/icon-192.png',
+  './assets/img/icon-512.png',
   './assets/css/styles.css',
   './assets/js/countries.js',
   './assets/js/audio.js',

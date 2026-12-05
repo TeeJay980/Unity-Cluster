@@ -270,7 +270,26 @@ const server = http.createServer(async (req, res) => {
       if (idx === -1) return sendJson(res, 404, { error: 'Pass not found' });
       try {
         const patch = await readJsonBody(req);
-        passes[idx] = { ...passes[idx], ...patch };
+        const current = passes[idx];
+        if (patch.status === 'admitted') {
+          if (current.status === 'admitted') {
+            return sendJson(res, 409, {
+              error: 'This one-time code has already been admitted.',
+              alreadyAdmitted: true,
+              pass: current,
+              passes,
+            });
+          }
+          if (current.status === 'revoked') {
+            return sendJson(res, 409, {
+              error: 'This pass has been revoked and cannot be admitted.',
+              revoked: true,
+              pass: current,
+              passes,
+            });
+          }
+        }
+        passes[idx] = { ...current, ...patch };
         writePasses(passes);
         return sendJson(res, 200, { updated: passes[idx], passes });
       } catch (err) {
