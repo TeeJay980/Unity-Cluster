@@ -365,6 +365,10 @@ body {
   padding: 12px 0 18px;
 }
 
+.admin-auth-wrap[hidden] {
+  display: none;
+}
+
 .auth-card {
   width: 100%;
   max-width: 460px;

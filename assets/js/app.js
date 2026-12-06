@@ -645,6 +645,10 @@
     () => {
       state.settings = store.loadSettings();
       applySettingsToUI();
+    },
+    () => {
+      state.currentAdmin = store.loadAuthSession();
+      renderAdminAuthState();
     }
   );
 
@@ -1329,6 +1333,7 @@
       setAuthSession(matchedAdmin);
       audio.playTick(700);
       showToast(`Welcome, ${matchedAdmin.name}. Admin Portal unlocked.`);
+      if (els.visitorName) els.visitorName.focus();
     } else {
       els.adminLoginError.textContent = 'Invalid username or password. Please try again.';
       const card = els.adminLoginView.querySelector('.auth-card');

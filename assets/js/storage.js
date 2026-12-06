@@ -77,7 +77,7 @@
 
   function loadAuthSession() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY_ADMIN);
+      const raw = localStorage.getItem(SESSION_KEY_ADMIN) || sessionStorage.getItem(SESSION_KEY_ADMIN);
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && parsed.username && parsed.name) {
         return { name: parsed.name, username: parsed.username };
@@ -88,12 +88,17 @@
     return null;
   }
 
-  function saveAuthSession(adminObj) {
+  function saveAuthSession(adminObj, emitBroadcast = true) {
     try {
       if (adminObj) {
-        sessionStorage.setItem(SESSION_KEY_ADMIN, JSON.stringify(adminObj));
-      } else {
+        localStorage.setItem(SESSION_KEY_ADMIN, JSON.stringify(adminObj));
         sessionStorage.removeItem(SESSION_KEY_ADMIN);
+      } else {
+        localStorage.removeItem(SESSION_KEY_ADMIN);
+        sessionStorage.removeItem(SESSION_KEY_ADMIN);
+      }
+      if (emitBroadcast && broadcast) {
+        broadcast.postMessage({ type: 'AUTH_UPDATED' });
       }
     } catch {
       // ignore
@@ -153,11 +158,14 @@
     return null;
   }
 
-  function subscribeExternalUpdates(onPassesChanged, onSettingsChanged) {
+  function subscribeExternalUpdates(onPassesChanged, onSettingsChanged, onAuthChanged) {
     if (broadcast) {
       broadcast.onmessage = (event) => {
         if (event.data && event.data.type === 'PASSES_UPDATED') {
           onPassesChanged();
+        }
+        if (event.data && event.data.type === 'AUTH_UPDATED' && typeof onAuthChanged === 'function') {
+          onAuthChanged();
         }
       };
     }
@@ -165,6 +173,7 @@
     global.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY_PASSES) onPassesChanged();
       if (event.key === STORAGE_KEY_SETTINGS) onSettingsChanged();
+      if (event.key === SESSION_KEY_ADMIN && typeof onAuthChanged === 'function') onAuthChanged();
     });
   }
 

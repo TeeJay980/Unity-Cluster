@@ -384,6 +384,10 @@ body {
   padding: 12px 0 18px;
 }
 
+.admin-auth-wrap[hidden] {
+  display: none;
+}
+
 .auth-card {
   width: 100%;
   max-width: 460px;
@@ -3201,7 +3205,7 @@ body {
 
   function loadAuthSession() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY_ADMIN);
+      const raw = localStorage.getItem(SESSION_KEY_ADMIN) || sessionStorage.getItem(SESSION_KEY_ADMIN);
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && parsed.username && parsed.name) {
         return { name: parsed.name, username: parsed.username };
@@ -3212,12 +3216,17 @@ body {
     return null;
   }
 
-  function saveAuthSession(adminObj) {
+  function saveAuthSession(adminObj, emitBroadcast = true) {
     try {
       if (adminObj) {
-        sessionStorage.setItem(SESSION_KEY_ADMIN, JSON.stringify(adminObj));
-      } else {
+        localStorage.setItem(SESSION_KEY_ADMIN, JSON.stringify(adminObj));
         sessionStorage.removeItem(SESSION_KEY_ADMIN);
+      } else {
+        localStorage.removeItem(SESSION_KEY_ADMIN);
+        sessionStorage.removeItem(SESSION_KEY_ADMIN);
+      }
+      if (emitBroadcast && broadcast) {
+        broadcast.postMessage({ type: 'AUTH_UPDATED' });
       }
     } catch {
       // ignore
@@ -3277,11 +3286,14 @@ body {
     return null;
   }
 
-  function subscribeExternalUpdates(onPassesChanged, onSettingsChanged) {
+  function subscribeExternalUpdates(onPassesChanged, onSettingsChanged, onAuthChanged) {
     if (broadcast) {
       broadcast.onmessage = (event) => {
         if (event.data && event.data.type === 'PASSES_UPDATED') {
           onPassesChanged();
+        }
+        if (event.data && event.data.type === 'AUTH_UPDATED' && typeof onAuthChanged === 'function') {
+          onAuthChanged();
         }
       };
     }
@@ -3289,6 +3301,7 @@ body {
     global.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY_PASSES) onPassesChanged();
       if (event.key === STORAGE_KEY_SETTINGS) onSettingsChanged();
+      if (event.key === SESSION_KEY_ADMIN && typeof onAuthChanged === 'function') onAuthChanged();
     });
   }
 
@@ -3956,6 +3969,10 @@ body {
     () => {
       state.settings = store.loadSettings();
       applySettingsToUI();
+    },
+    () => {
+      state.currentAdmin = store.loadAuthSession();
+      renderAdminAuthState();
     }
   );
 
@@ -4640,6 +4657,7 @@ body {
       setAuthSession(matchedAdmin);
       audio.playTick(700);
       showToast(`Welcome, ${matchedAdmin.name}. Admin Portal unlocked.`);
+      if (els.visitorName) els.visitorName.focus();
     } else {
       els.adminLoginError.textContent = 'Invalid username or password. Please try again.';
       const card = els.adminLoginView.querySelector('.auth-card');
