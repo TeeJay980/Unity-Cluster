@@ -348,14 +348,10 @@
 
     const localPasses = store.loadLocalPasses();
     const serverInfo = await store.detectServerMode();
-    if (serverInfo && serverInfo.ok) {
+    if (serverInfo && serverInfo.ok && serverInfo.persistent) {
       state.mode = 'server';
       await fetchServerSettings();
       await fetchServerPasses();
-
-      if (!serverInfo.persistent && state.passes.length === 0 && localPasses.length > 0) {
-        await replaceAllPasses(localPasses);
-      }
 
       if (serverInfo.sse) {
         connectServerEvents();
@@ -459,8 +455,7 @@
       });
       if (res.ok) {
         const data = await res.json();
-        state.passes = data.passes;
-        lastPassesSnapshot = JSON.stringify(state.passes);
+        applyIncomingPasses(data.passes, false);
         return data.created || pass;
       }
     }
