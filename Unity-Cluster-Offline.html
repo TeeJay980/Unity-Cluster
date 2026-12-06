@@ -3841,6 +3841,9 @@ body {
     if (nextStatus === 'admitted') {
       patch.admittedAt = nowIso;
       patch.verifiedBy = state.settings.gateOfficer || 'Gatemen Desk';
+      if (state.currentAdmin && state.currentAdmin.username) {
+        patch.admittedBy = state.currentAdmin.username;
+      }
       state.justAdmittedId = id;
     } else if (nextStatus === 'revoked') {
       patch.revokedAt = nowIso;
@@ -4273,7 +4276,7 @@ body {
         </div>
         <div class="cell-issued" role="cell" data-label="Issued">
           <span>${escapeHtml(pass.issuedBy || 'Admin')}</span>
-          <span class="cell-sub">${escapeHtml(formatDateTime(pass.createdAt))}${pass.admittedAt ? ` \u2022 Accepted ${escapeHtml(formatDateTime(pass.admittedAt))}` : ''}</span>
+          <span class="cell-sub">${escapeHtml(formatDateTime(pass.createdAt))}${pass.admittedAt ? ` \u2022 Accepted ${escapeHtml(formatDateTime(pass.admittedAt))}${pass.admittedBy ? ` by ${escapeHtml(pass.admittedBy)}` : ''}` : ''}</span>
         </div>
         <div class="cell-status" role="cell" data-label="Status">
           ${renderStatusBadge(pass, mode === 'gatemen')}
@@ -4363,7 +4366,7 @@ body {
       if (match.status !== 'pending') {
         const statusDesc =
           match.status === 'admitted'
-            ? `This one-time code was ALREADY USED on ${formatDateTime(match.admittedAt)} and cannot be used again.`
+            ? `This one-time code was ALREADY USED on ${formatDateTime(match.admittedAt)}${match.admittedBy ? ` by ${match.admittedBy}` : ''} and cannot be used again.`
             : 'This pass was revoked by the Admin.';
         els.verifyResultBox.innerHTML = `
           <div class="verify-banner is-invalid">
@@ -4905,8 +4908,16 @@ body {
       timelineRow = `
         <div class="meta-row">
           <dt>Accepted</dt>
-          <dd>${escapeHtml(formatDateTime(pass.admittedAt))}${pass.admittedBy ? ` (${escapeHtml(pass.admittedBy)})` : ''}</dd>
-        </div>`;
+          <dd>${escapeHtml(formatDateTime(pass.admittedAt))}</dd>
+        </div>
+        ${
+          pass.admittedBy
+            ? `<div class="meta-row">
+          <dt>Accepted By</dt>
+          <dd class="mono">${escapeHtml(pass.admittedBy)}</dd>
+        </div>`
+            : ''
+        }`;
     } else if (status === 'revoked' && pass.revokedAt) {
       timelineRow = `
         <div class="meta-row">
