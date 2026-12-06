@@ -310,6 +310,33 @@
 
   let lastPassesSnapshot = '';
   let pollTimerId = null;
+  let serverPersistent = false;
+
+  function mergePasses(basePasses, incomingPasses) {
+    const statusRank = { pending: 1, admitted: 2, revoked: 2 };
+    const byId = new Map();
+    (Array.isArray(basePasses) ? basePasses : []).forEach((p) => {
+      if (p && p.id) byId.set(p.id, p);
+    });
+    (Array.isArray(incomingPasses) ? incomingPasses : []).forEach((remote) => {
+      if (!remote || !remote.id) return;
+      const local = byId.get(remote.id);
+      if (!local) {
+        byId.set(remote.id, remote);
+        return;
+      }
+      const localRank = statusRank[local.status] || 1;
+      const remoteRank = statusRank[remote.status] || 1;
+      if (remoteRank > localRank) {
+        byId.set(remote.id, remote);
+      } else if (remoteRank === localRank && remote.visitorPhone !== local.visitorPhone) {
+        byId.set(remote.id, remote);
+      }
+    });
+    return Array.from(byId.values()).sort(
+      (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+    );
+  }
 
   function applyIncomingPasses(nextPasses, notifyExternalAdmit = false) {
     const freshPasses = store.pruneOldPasses(nextPasses);
@@ -348,16 +375,22 @@
 
     const localPasses = store.loadLocalPasses();
     const serverInfo = await store.detectServerMode();
-    if (serverInfo && serverInfo.ok && serverInfo.persistent) {
-      state.mode = 'server';
+    if (serverInfo && serverInfo.ok) {
+      serverPersistent = Boolean(serverInfo.persistent);
+      state.mode = serverPersistent ? 'server' : 'local';
       await fetchServerSettings();
       await fetchServerPasses();
+
+      if (!serverPersistent && localPasses.length > 0) {
+        applyIncomingPasses(mergePasses(localPasses, state.passes), false);
+      }
 
       if (serverInfo.sse) {
         connectServerEvents();
       }
       startLivePolling();
     } else {
+      serverPersistent = false;
       state.mode = 'local';
       applyIncomingPasses(localPasses, false);
     }
@@ -405,7 +438,11 @@
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.passes)) {
-          applyIncomingPasses(data.passes, true);
+          if (serverPersistent) {
+            applyIncomingPasses(data.passes, true);
+          } else if (data.passes.length > 0) {
+            applyIncomingPasses(mergePasses(state.passes, data.passes), true);
+          }
         }
       }
     } catch {
@@ -447,16 +484,24 @@
       verifiedBy: null,
     };
 
-    if (state.mode === 'server') {
-      const res = await fetch('/api/passes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pass),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        applyIncomingPasses(data.passes, false);
-        return data.created || pass;
+    if (state.mode === 'server' || serverPersistent === false) {
+      try {
+        const res = await fetch('/api/passes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(pass),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (state.mode === 'server') {
+            applyIncomingPasses(data.passes, false);
+          } else {
+            applyIncomingPasses(mergePasses([pass, ...state.passes], data.passes), false);
+          }
+          return data.created || pass;
+        }
+      } catch {
+        // Fall through to local save
       }
     }
 
@@ -474,7 +519,7 @@
     const localIdx = state.passes.findIndex((p) => p.id === id);
     const localPass = localIdx !== -1 ? state.passes[localIdx] : null;
 
-    if (state.mode === 'server') {
+    if (state.mode === 'server' || serverPersistent === false) {
       try {
         const res = await fetch('/api/passes', {
           method: 'PATCH',
@@ -483,14 +528,22 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && Array.isArray(data.passes)) {
-          applyIncomingPasses(data.passes, false);
+          if (state.mode === 'server') {
+            applyIncomingPasses(data.passes, false);
+          } else {
+            const nextLocal = state.passes.map((p) => (p.id === id ? { ...p, ...patch } : p));
+            applyIncomingPasses(mergePasses(nextLocal, data.passes), false);
+          }
           store.saveLocalPasses(state.passes, true);
           return true;
         }
         if (res.status === 409) {
           state.justAdmittedId = null;
           if (Array.isArray(data.passes)) {
-            applyIncomingPasses(data.passes, false);
+            applyIncomingPasses(
+              state.mode === 'server' ? data.passes : mergePasses(state.passes, data.passes),
+              false
+            );
           }
           audio.playTick(240);
           showToast(data.error || 'Access already granted — repeated entry blocked.');
@@ -586,7 +639,7 @@
   store.subscribeExternalUpdates(
     () => {
       if (state.mode === 'local') {
-        applyIncomingPasses(store.loadLocalPasses());
+        applyIncomingPasses(store.loadLocalPasses(), true);
       }
     },
     () => {
