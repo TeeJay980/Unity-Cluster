@@ -82,12 +82,6 @@
     visitorName: document.getElementById('visitorName'),
     phoneInputGroup: document.getElementById('phoneInputGroup'),
     countryPicker: document.getElementById('countryPicker'),
-    countryPickerBtn: document.getElementById('countryPickerBtn'),
-    selectedCountryFlag: document.getElementById('selectedCountryFlag'),
-    selectedDialCode: document.getElementById('selectedDialCode'),
-    countryDropdown: document.getElementById('countryDropdown'),
-    countrySearchInput: document.getElementById('countrySearchInput'),
-    countryList: document.getElementById('countryList'),
     visitorPhone: document.getElementById('visitorPhone'),
     hostUnit: document.getElementById('hostUnit'),
     visitNote: document.getElementById('visitNote'),
@@ -105,12 +99,6 @@
     editTicketPhoneBtn: document.getElementById('editTicketPhoneBtn'),
     ticketPhoneEditor: document.getElementById('ticketPhoneEditor'),
     editCountryPicker: document.getElementById('editCountryPicker'),
-    editCountryPickerBtn: document.getElementById('editCountryPickerBtn'),
-    editSelectedCountryFlag: document.getElementById('editSelectedCountryFlag'),
-    editSelectedDialCode: document.getElementById('editSelectedDialCode'),
-    editCountryDropdown: document.getElementById('editCountryDropdown'),
-    editCountrySearchInput: document.getElementById('editCountrySearchInput'),
-    editCountryList: document.getElementById('editCountryList'),
     editPhoneInput: document.getElementById('editPhoneInput'),
     cancelEditPhoneBtn: document.getElementById('cancelEditPhoneBtn'),
     saveEditPhoneBtn: document.getElementById('saveEditPhoneBtn'),
@@ -139,8 +127,10 @@
     settingsModal: document.getElementById('settingsModal'),
     settingsForm: document.getElementById('settingsForm'),
     settingCommunityName: document.getElementById('settingCommunityName'),
+    settingCommunityNameError: document.getElementById('settingCommunityNameError'),
     settingGateOfficer: document.getElementById('settingGateOfficer'),
     settingAdminUsername: document.getElementById('settingAdminUsername'),
+    settingAdminUsernameError: document.getElementById('settingAdminUsernameError'),
     settingAdminPassword: document.getElementById('settingAdminPassword'),
     settingsCloseBtn: document.getElementById('settingsCloseBtn'),
     settingsCancelBtn: document.getElementById('settingsCancelBtn'),
@@ -150,6 +140,12 @@
     installGuideBody: document.getElementById('installGuideBody'),
     installGuideCloseBtn: document.getElementById('installGuideCloseBtn'),
     installGuideDoneBtn: document.getElementById('installGuideDoneBtn'),
+
+    passDetailsModal: document.getElementById('passDetailsModal'),
+    passDetailsSerial: document.getElementById('passDetailsSerial'),
+    passDetailsBody: document.getElementById('passDetailsBody'),
+    passDetailsCloseBtn: document.getElementById('passDetailsCloseBtn'),
+    passDetailsDoneBtn: document.getElementById('passDetailsDoneBtn'),
 
     toastRegion: document.getElementById('toastRegion'),
   };
@@ -647,18 +643,43 @@
   // Country Flag Picker Controller
   // =========================================================================
 
-  function createCountryPicker({
-    pickerEl,
-    btnEl,
-    flagEl,
-    dialEl,
-    dropdownEl,
-    searchEl,
-    listEl,
-    phoneInputEl,
-    getIso,
-    setIso,
-  }) {
+  function createCountryPicker({ pickerEl, phoneInputEl, getIso, setIso }) {
+    const label = pickerEl.dataset.pickerLabel || 'Select country dialing code';
+    pickerEl.innerHTML = `
+      <button
+        type="button"
+        class="country-picker-btn"
+        aria-haspopup="listbox"
+        aria-expanded="false"
+        aria-label="${escapeHtml(label)}"
+      >
+        <span class="flag-slot"></span>
+        <span class="dial-code mono">+234</span>
+        <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <div class="country-dropdown" hidden>
+        <div class="country-search-wrap">
+          <input
+            type="search"
+            placeholder="Search country or +code..."
+            aria-label="Search country"
+            autocomplete="off"
+          />
+        </div>
+        <ul class="country-list" role="listbox" aria-label="Countries"></ul>
+      </div>
+    `;
+
+    const btnEl = pickerEl.querySelector('.country-picker-btn');
+    const flagEl = btnEl.querySelector('.flag-slot');
+    const dialEl = btnEl.querySelector('.dial-code');
+    const dropdownEl = pickerEl.querySelector('.country-dropdown');
+    const searchEl = dropdownEl.querySelector('input[type="search"]');
+    const listEl = dropdownEl.querySelector('.country-list');
+
     function renderSelected() {
       const country = getCountryByIso(getIso());
       flagEl.innerHTML = country.flag;
@@ -746,12 +767,6 @@
 
   const mainCountryPicker = createCountryPicker({
     pickerEl: els.countryPicker,
-    btnEl: els.countryPickerBtn,
-    flagEl: els.selectedCountryFlag,
-    dialEl: els.selectedDialCode,
-    dropdownEl: els.countryDropdown,
-    searchEl: els.countrySearchInput,
-    listEl: els.countryList,
     phoneInputEl: els.visitorPhone,
     getIso: () => state.selectedCountryIso,
     setIso: (iso) => {
@@ -761,12 +776,6 @@
 
   const editCountryPicker = createCountryPicker({
     pickerEl: els.editCountryPicker,
-    btnEl: els.editCountryPickerBtn,
-    flagEl: els.editSelectedCountryFlag,
-    dialEl: els.editSelectedDialCode,
-    dropdownEl: els.editCountryDropdown,
-    searchEl: els.editCountrySearchInput,
-    listEl: els.editCountryList,
     phoneInputEl: els.editPhoneInput,
     getIso: () => state.editCountryIso,
     setIso: (iso) => {
@@ -933,25 +942,32 @@
     const colClass = mode === 'admin' ? 'admin-cols' : 'gatemen-cols';
 
     return `
-      <div class="ledger-row ${colClass} state-${status}" style="animation-delay: ${Math.min(idx * 22, 140)}ms">
-        <div class="cell-code" data-label="Code">
-          <span class="code-chip">${escapeHtml(formatCode(pass.code))}</span>
+      <div class="ledger-row ${colClass} state-${status}" role="row" style="animation-delay: ${Math.min(idx * 22, 140)}ms">
+        <div class="cell-code" role="cell" data-label="Code">
+          <button
+            type="button"
+            class="code-chip code-chip-btn"
+            data-action="view-details"
+            data-id="${escapeHtml(pass.id)}"
+            title="View code details"
+            aria-label="View details for code ${escapeHtml(formatCode(pass.code))}"
+          >${escapeHtml(formatCode(pass.code))}</button>
         </div>
-        <div class="cell-visitor" data-label="Visitor">
+        <div class="cell-visitor" role="cell" data-label="Visitor">
           <span class="visitor-title">${escapeHtml(pass.visitorName)}</span>
           ${subMeta ? `<span class="cell-sub">${escapeHtml(subMeta)}</span>` : ''}
         </div>
-        <div class="cell-phone" data-label="Telephone">
+        <div class="cell-phone" role="cell" data-label="Telephone">
           <span class="row-phone-chip mono"><span class="flag-slot flag-sm">${country.flag}</span>${escapeHtml(pass.visitorPhone)}</span>
         </div>
-        <div class="cell-issued" data-label="Issued">
+        <div class="cell-issued" role="cell" data-label="Issued">
           <span>${escapeHtml(pass.issuedBy || 'Admin')}</span>
           <span class="cell-sub">${escapeHtml(formatDateTime(pass.createdAt))}${pass.admittedAt ? ` \u2022 Accepted ${escapeHtml(formatDateTime(pass.admittedAt))}` : ''}</span>
         </div>
-        <div class="cell-status" data-label="Status">
+        <div class="cell-status" role="cell" data-label="Status">
           ${renderStatusBadge(pass, mode === 'gatemen')}
         </div>
-        <div class="cell-actions">
+        <div class="cell-actions" role="cell">
           ${actionHtml}
         </div>
       </div>
@@ -1407,7 +1423,9 @@
     const pass = state.passes.find((p) => p.id === id);
     if (!pass) return;
 
-    if (action === 'view-ticket') {
+    if (action === 'view-details') {
+      openPassDetailsModal(pass);
+    } else if (action === 'view-ticket') {
       state.activeTicketId = pass.id;
       renderActiveTicket(pass, true);
       global.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1476,6 +1494,13 @@
   });
 
   els.gatemenLedgerList.addEventListener('click', async (event) => {
+    const detailsBtn = event.target.closest('button[data-action="view-details"]');
+    if (detailsBtn) {
+      const pass = state.passes.find((p) => p.id === detailsBtn.dataset.id);
+      if (pass) openPassDetailsModal(pass);
+      return;
+    }
+
     const btn = event.target.closest('button[data-action="admit"]');
     if (!btn) return;
     const { id } = btn.dataset;
@@ -1492,6 +1517,155 @@
     }
   });
 
+  // Modal Focus Management & Escape Handling
+  const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  let activeModal = null;
+  let lastFocusedBeforeModal = null;
+
+  function getModalFocusable(modalEl) {
+    return Array.from(modalEl.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+      (el) => !el.hidden && el.offsetParent !== null
+    );
+  }
+
+  function openModal(modalEl, initialFocusEl) {
+    if (!modalEl) return;
+    lastFocusedBeforeModal = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    activeModal = modalEl;
+    modalEl.hidden = false;
+    const target = initialFocusEl || getModalFocusable(modalEl)[0];
+    if (target) setTimeout(() => target.focus(), 0);
+  }
+
+  function closeModal(modalEl) {
+    if (!modalEl || modalEl.hidden) return;
+    modalEl.hidden = true;
+    if (activeModal === modalEl) activeModal = null;
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+      lastFocusedBeforeModal = null;
+    }
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (!activeModal || activeModal.hidden) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModal(activeModal);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusables = getModalFocusable(activeModal);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  function formatRetentionRemaining(createdAt) {
+    const createdMs = createdAt ? new Date(createdAt).getTime() : NaN;
+    if (Number.isNaN(createdMs)) return '24-hour window';
+    const remainingMs = createdMs + 24 * 60 * 60 * 1000 - Date.now();
+    if (remainingMs <= 0) return 'Expired (removing soon)';
+    const totalMins = Math.ceil(remainingMs / 60000);
+    const hours = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    if (hours > 0) return `${hours}h ${mins}m remaining`;
+    return `${mins}m remaining`;
+  }
+
+  function openPassDetailsModal(pass) {
+    if (!pass || !els.passDetailsModal || !els.passDetailsBody) return;
+    const status = getPassStatus(pass);
+    const country = getCountryByIso(
+      pass.countryIso || detectCountryFromPhone(pass.visitorPhone).iso
+    );
+    els.passDetailsSerial.textContent = pass.serial ? `PASS ${pass.serial}` : 'CODE DETAILS';
+
+    let timelineRow = '';
+    if (status === 'admitted' && pass.admittedAt) {
+      timelineRow = `
+        <div class="meta-row">
+          <dt>Accepted</dt>
+          <dd>${escapeHtml(formatDateTime(pass.admittedAt))}${pass.admittedBy ? ` (${escapeHtml(pass.admittedBy)})` : ''}</dd>
+        </div>`;
+    } else if (status === 'revoked' && pass.revokedAt) {
+      timelineRow = `
+        <div class="meta-row">
+          <dt>Revoked</dt>
+          <dd>${escapeHtml(formatDateTime(pass.revokedAt))}</dd>
+        </div>`;
+    }
+
+    els.passDetailsBody.innerHTML = `
+      <div class="pass-details-hero">
+        <span class="pass-details-code">${escapeHtml(formatCode(pass.code))}</span>
+        ${renderStatusBadge(pass, false)}
+      </div>
+      <dl class="ticket-meta pass-details-meta">
+        <div class="meta-row">
+          <dt>Visitor</dt>
+          <dd>${escapeHtml(pass.visitorName)}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>Telephone</dt>
+          <dd class="phone-dd">
+            <span class="ticket-phone-display">
+              <span class="flag-slot flag-sm">${country.flag}</span>
+              <span class="mono">${escapeHtml(pass.visitorPhone)}</span>
+            </span>
+          </dd>
+        </div>
+        <div class="meta-row">
+          <dt>Destination</dt>
+          <dd>${pass.hostUnit ? escapeHtml(pass.hostUnit) : '\u2014'}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>Gate Note</dt>
+          <dd>${pass.visitNote ? escapeHtml(pass.visitNote) : '\u2014'}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>Issued By</dt>
+          <dd>${escapeHtml(pass.issuedBy || 'Admin')}</dd>
+        </div>
+        <div class="meta-row">
+          <dt>Registered</dt>
+          <dd>${escapeHtml(formatDateTime(pass.createdAt))}</dd>
+        </div>
+        ${timelineRow}
+        <div class="meta-row">
+          <dt>History (24h)</dt>
+          <dd>${escapeHtml(formatRetentionRemaining(pass.createdAt))}</dd>
+        </div>
+      </dl>
+    `;
+
+    openModal(els.passDetailsModal, els.passDetailsDoneBtn || els.passDetailsCloseBtn);
+  }
+
+  function closePassDetailsModal() {
+    closeModal(els.passDetailsModal);
+  }
+
+  if (els.passDetailsCloseBtn) {
+    els.passDetailsCloseBtn.addEventListener('click', closePassDetailsModal);
+  }
+  if (els.passDetailsDoneBtn) {
+    els.passDetailsDoneBtn.addEventListener('click', closePassDetailsModal);
+  }
+  if (els.passDetailsModal) {
+    els.passDetailsModal.addEventListener('click', (event) => {
+      if (event.target === els.passDetailsModal) closePassDetailsModal();
+    });
+  }
+
   // Admin Settings Modal
   function openSettingsModal() {
     if (!state.currentAdmin) return;
@@ -1500,11 +1674,13 @@
     els.settingGateOfficer.value = state.settings.gateOfficer || store.DEFAULT_SETTINGS.gateOfficer;
     els.settingAdminUsername.value = state.currentAdmin.username;
     els.settingAdminPassword.value = '';
-    els.settingsModal.hidden = false;
+    els.settingCommunityNameError.textContent = '';
+    els.settingAdminUsernameError.textContent = '';
+    openModal(els.settingsModal, els.settingCommunityName);
   }
 
   function closeSettingsModal() {
-    els.settingsModal.hidden = true;
+    closeModal(els.settingsModal);
   }
 
   els.settingsOpenBtn.addEventListener('click', openSettingsModal);
@@ -1518,15 +1694,24 @@
     event.preventDefault();
     if (!state.currentAdmin) return;
 
-    const communityName =
-      els.settingCommunityName.value.trim() || store.DEFAULT_SETTINGS.communityName;
+    els.settingCommunityNameError.textContent = '';
+    els.settingAdminUsernameError.textContent = '';
+
+    const rawCommunityName = els.settingCommunityName.value.trim();
+    if (!rawCommunityName) {
+      els.settingCommunityNameError.textContent = 'Please enter a community or estate name.';
+      els.settingCommunityName.focus();
+      return;
+    }
+
+    const communityName = rawCommunityName;
     const gateOfficer = els.settingGateOfficer.value.trim() || store.DEFAULT_SETTINGS.gateOfficer;
     const currentUsername = state.currentAdmin.username;
     const newUsername = els.settingAdminUsername.value.trim();
     const newPassword = els.settingAdminPassword.value;
 
     if (newUsername.length < 2) {
-      showToast('Username must be at least 2 characters.');
+      els.settingAdminUsernameError.textContent = 'Username must be at least 2 characters.';
       els.settingAdminUsername.focus();
       return;
     }
@@ -1539,7 +1724,7 @@
       (a, i) => i !== currentIdx && a.username.toLowerCase() === newUsername.toLowerCase()
     );
     if (conflict) {
-      showToast('That username is already used by another Admin.');
+      els.settingAdminUsernameError.textContent = 'That username is already used by another Admin.';
       els.settingAdminUsername.focus();
       return;
     }
@@ -1733,11 +1918,11 @@
         </ol>
       `;
     }
-    els.installGuideModal.hidden = false;
+    openModal(els.installGuideModal, els.installGuideDoneBtn || els.installGuideCloseBtn);
   }
 
   function closeInstallGuideModal() {
-    if (els.installGuideModal) els.installGuideModal.hidden = true;
+    closeModal(els.installGuideModal);
   }
 
   if (els.installGuideCloseBtn) {

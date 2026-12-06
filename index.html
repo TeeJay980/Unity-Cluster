@@ -111,7 +111,7 @@
           <div class="stat-plaque">
             <div>
               <span class="stat-label">Total Codes Logged</span>
-              <span class="stat-sub">Complete gatehouse archive</span>
+              <span class="stat-sub">24-hour gatehouse archive</span>
             </div>
             <strong class="stat-value" id="statTotal">0</strong>
           </div>
@@ -197,16 +197,16 @@
             </div>
           </div>
 
-          <div class="ledger-table-wrap">
-            <div class="ledger-table-head gatemen-cols" aria-hidden="true">
-              <span>Code</span>
-              <span>Visitor</span>
-              <span>Telephone</span>
-              <span>Issued</span>
-              <span>Status</span>
-              <span class="col-right">Action</span>
+          <div class="ledger-table-wrap" role="table" aria-label="Master Gate Register">
+            <div class="ledger-table-head gatemen-cols" role="row">
+              <span role="columnheader">Code</span>
+              <span role="columnheader">Visitor</span>
+              <span role="columnheader">Telephone</span>
+              <span role="columnheader">Issued</span>
+              <span role="columnheader">Status</span>
+              <span role="columnheader" class="col-right">Action</span>
             </div>
-            <div class="ledger-table-body" id="gatemenLedgerList">
+            <div class="ledger-table-body" id="gatemenLedgerList" role="rowgroup">
               <!-- Populated by app.js -->
             </div>
           </div>
@@ -311,36 +311,7 @@
                     Visitor Telephone Number <span class="req" aria-hidden="true">*</span>
                   </label>
                   <div class="phone-input-group" id="phoneInputGroup">
-                    <div class="country-picker" id="countryPicker">
-                      <button
-                        type="button"
-                        class="country-picker-btn"
-                        id="countryPickerBtn"
-                        aria-haspopup="listbox"
-                        aria-expanded="false"
-                        aria-label="Select country dialing code"
-                      >
-                        <span class="flag-slot" id="selectedCountryFlag"></span>
-                        <span class="dial-code mono" id="selectedDialCode">+234</span>
-                        <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                      </button>
-
-                      <div class="country-dropdown" id="countryDropdown" hidden>
-                        <div class="country-search-wrap">
-                          <input
-                            type="search"
-                            id="countrySearchInput"
-                            placeholder="Search country or +code..."
-                            aria-label="Search country"
-                            autocomplete="off"
-                          />
-                        </div>
-                        <ul class="country-list" id="countryList" role="listbox" aria-label="Countries"></ul>
-                      </div>
-                    </div>
+                    <div class="country-picker" id="countryPicker" data-picker-label="Select country dialing code"></div>
 
                     <input
                       type="tel"
@@ -450,30 +421,7 @@
                       </div>
                       <div class="ticket-phone-editor" id="ticketPhoneEditor" hidden>
                         <div class="phone-input-group is-compact">
-                          <div class="country-picker" id="editCountryPicker">
-                            <button
-                              type="button"
-                              class="country-picker-btn"
-                              id="editCountryPickerBtn"
-                              aria-haspopup="listbox"
-                              aria-expanded="false"
-                              aria-label="Select country dialing code for edit"
-                            >
-                              <span class="flag-slot" id="editSelectedCountryFlag"></span>
-                              <span class="dial-code mono" id="editSelectedDialCode">+234</span>
-                              <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="6 9 12 15 18 9"></polyline>
-                              </svg>
-                            </button>
-                            <div class="country-dropdown" id="editCountryDropdown" hidden>
-                              <div class="country-search-wrap">
-                                <input type="search" id="editCountrySearchInput" placeholder="Search country..."
-                                  aria-label="Search country" autocomplete="off" />
-                              </div>
-                              <ul class="country-list" id="editCountryList" role="listbox" aria-label="Countries"></ul>
-                            </div>
-                          </div>
+                          <div class="country-picker" id="editCountryPicker" data-picker-label="Select country dialing code for edit"></div>
                           <input type="tel" id="editPhoneInput" placeholder="Enter new number" autocomplete="off"
                             maxlength="24" />
                         </div>
@@ -558,16 +506,16 @@
               </div>
             </div>
 
-            <div class="ledger-table-wrap">
-              <div class="ledger-table-head admin-cols" aria-hidden="true">
-                <span>Code</span>
-                <span>Visitor</span>
-                <span>Telephone</span>
-                <span>Issued</span>
-                <span>Status</span>
-                <span class="col-right">Actions</span>
+            <div class="ledger-table-wrap" role="table" aria-label="Recently Issued One-Time Codes">
+              <div class="ledger-table-head admin-cols" role="row">
+                <span role="columnheader">Code</span>
+                <span role="columnheader">Visitor</span>
+                <span role="columnheader">Telephone</span>
+                <span role="columnheader">Issued</span>
+                <span role="columnheader">Status</span>
+                <span role="columnheader" class="col-right">Actions</span>
               </div>
-              <div class="ledger-table-body" id="adminDispatchList">
+              <div class="ledger-table-body" id="adminDispatchList" role="rowgroup">
                 <!-- Populated by app.js -->
               </div>
             </div>
@@ -625,10 +573,11 @@
         <button type="button" class="modal-close" id="settingsCloseBtn" aria-label="Close settings">&times;</button>
       </div>
 
-      <form id="settingsForm" class="vintage-form">
+      <form id="settingsForm" class="vintage-form" novalidate>
         <div class="field-group">
           <label for="settingCommunityName">Community / Estate Name</label>
           <input type="text" id="settingCommunityName" maxlength="50" required />
+          <span class="field-error" id="settingCommunityNameError"></span>
         </div>
 
         <div class="field-group">
@@ -642,6 +591,7 @@
           <div class="field-group">
             <label for="settingAdminUsername">Your Admin Username</label>
             <input type="text" id="settingAdminUsername" minlength="2" maxlength="40" required autocomplete="off" />
+            <span class="field-error" id="settingAdminUsernameError"></span>
           </div>
 
           <div class="field-group">
@@ -681,6 +631,23 @@
       <div class="install-guide-body" id="installGuideBody"></div>
       <div class="modal-footer">
         <button type="button" class="btn-brass" id="installGuideDoneBtn">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gate Code Details Modal -->
+  <div class="modal-backdrop" id="passDetailsModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="passDetailsTitle">
+      <div class="modal-header">
+        <div>
+          <span class="section-folio" id="passDetailsSerial">CODE DETAILS</span>
+          <h3 id="passDetailsTitle">Gate Code Details</h3>
+        </div>
+        <button type="button" class="modal-close" id="passDetailsCloseBtn" aria-label="Close code details">&times;</button>
+      </div>
+      <div class="pass-details-body" id="passDetailsBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-brass" id="passDetailsDoneBtn">Close</button>
       </div>
     </div>
   </div>
